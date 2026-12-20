@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f4a6e">
+<link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="icon" type="image/png" sizes="32x32" href="icon-32.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Potencia en banco de bomba · TorqueTrak 10K + ACT-3X</title>
+<style>
+:root{
+  --bg:#0f1418; --panel:#171e24; --panel2:#1d262e; --line:#2b3640; --tx:#e3e9ee; --mut:#8a98a5;
+  --tq:#4fb3ff; --sp:#ffb547; --pw:#5fd38d; --err:#ff6b6b; --ok:#5fd38d; --acc:#4fb3ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{color:var(--mut);font-size:12px}
+main{display:grid;grid-template-columns:360px 1fr;gap:14px;padding:14px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+label span.u{color:var(--mut);font-size:11px;width:44px;text-align:left}
+input[type=number],input[type=text],input:not([type]),select{width:110px;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:4px 6px;font:inherit}
+input.wide{width:100%}
+label input[type=number],label select{margin-left:auto}
+label select,label input#cDi~x{margin-right:52px}
+label select{width:170px}
+button{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:5px;padding:6px 10px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:#1f4a6e;border-color:#2c6a9c}
+button.rec{background:#5a1f1f;border-color:#8a2c2c}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stat{font-size:12px;color:var(--mut);margin-top:6px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-right:6px;vertical-align:middle}
+.dot.on{background:var(--ok)} .dot.bad{background:var(--err)}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.ro{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.ro .n{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.ro .v{font-size:40px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:4px}
+.ro .s{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ro.tq .v{color:var(--tq)} .ro.sp .v{color:var(--sp)} .ro.pw .v{color:var(--pw)}
+canvas{width:100%;height:150px;display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right}
+th{color:var(--mut);font-weight:500}
+td input{width:70px;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:3px;padding:2px 4px}
+.warn{background:#3a2a12;border:1px solid #6b4a17;color:#ffcf87;padding:8px 12px;border-radius:6px;margin:10px 14px 0;font-size:13px}
+.note{font-size:11.5px;color:var(--mut);margin-top:6px}
+.kv{font-variant-numeric:tabular-nums;color:var(--tx)}
+hr{border:none;border-top:1px solid var(--line);margin:10px 0}
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{flex:1;padding:4px}
+.tabs button.act{border-color:var(--acc);color:var(--acc)}
+.prog{height:4px;background:var(--panel2);border-radius:2px;overflow:hidden;margin-top:6px}
+.prog div{height:100%;width:0;background:var(--pw)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1><img src="icon.svg" alt="" style="width:26px;height:26px;vertical-align:-6px;margin-right:8px">Potencia en banco de pruebas de bomba <span style="font-size:11px;color:var(--mut);font-weight:400">v<span id="appv"></span></span></h1>
+    <div class="sub">Par: Binsfeld TorqueTrak 10K (RX10K, RS-232 binario 2400 Hz) · Velocidad: Monarch ACT-3X (serie ASCII) · Web Serial (Chrome/Edge)</div>
+  </div>
+  <div style="margin-left:auto" class="row">
+    <button id="bInstall" style="display:none">Instalar app</button>
+    <label style="margin:0"><input type="checkbox" id="sim"> &nbsp;Modo simulación</label>
+  </div>
+</header>
+<div id="noSerial" class="warn" style="display:none">Este navegador no tiene Web Serial. Abre el fichero con Chrome o Edge de escritorio. El modo simulación sí funciona.</div>
+
+<main>
+<!-- ============ COLUMNA IZQUIERDA ============ -->
+<div>
+  <div class="card">
+    <h2>Configuración de medida</h2>
+    <label>Nombre<input id="cfgName" class="wide" style="width:220px" placeholder="p. ej. Bomba B-201 · eje 100 mm"></label>
+    <label style="align-items:flex-start">Notas<textarea id="cfgNotes" rows="2" style="width:220px;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:4px 6px;font:inherit;resize:vertical"></textarea></label>
+    <div class="row" style="margin-top:6px">
+      <button class="pri" id="bCfgSave">Guardar en fichero</button>
+      <button id="bCfgOpen">Abrir fichero…</button>
+      <input type="file" id="fCfg" accept=".json,application/json" style="display:none">
+    </div>
+    <hr>
+    <label>Guardadas en este navegador<select id="cfgList" style="width:220px;margin-right:0"><option value="">—</option></select></label>
+    <div class="row">
+      <button id="bCfgStore">Guardar aquí</button>
+      <button id="bCfgLoad">Cargar</button>
+      <button id="bCfgDel">Eliminar</button>
+    </div>
+    <div class="stat" id="sCfg">Los ajustes actuales también se recuerdan solos al cerrar la página.</div>
+  </div>
+
+  <div class="card">
+    <h2>Torsiómetro RX10K <span><span class="dot" id="dTq"></span></span></h2>
+    <div class="row">
+      <button class="pri" id="bTq">Conectar puerto</button>
+      <button id="bTqOff" disabled>Desconectar</button>
+    </div>
+    <div class="stat" id="sTq">115200 bit/s, 8N1. Tramas SOH·lo·hi·CR.</div>
+    <div class="stat">Salida: <span class="kv" id="vOut">–</span> V · tramas/s: <span class="kv" id="vFr">–</span> · errores: <span class="kv" id="vErr">0</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Tacómetro ACT-3X <span><span class="dot" id="dSp"></span></span></h2>
+    <label>Baudios (menú bAUd)<select id="tBaud">
+      <option>115200</option><option>57600</option><option>38400</option><option>19200</option><option selected>9600</option><option>4800</option><option>2400</option>
+    </select></label>
+    <label>Lectura<select id="tMode">
+      <option value="D3">Sondeo @D3 (última medida)</option>
+      <option value="D1">Flujo @D1 (valor de pantalla)</option>
+    </select></label>
+    <label>Periodo de sondeo<input type="number" id="tPoll" value="100" min="30" step="10"><span class="u">ms</span></label>
+    <label>Factor lectura → rpm<input type="number" id="tFac" value="1" step="any"><span class="u">×</span></label>
+    <div class="row" style="margin-top:6px">
+      <button class="pri" id="bSp">Conectar puerto</button>
+      <button id="bSpOff" disabled>Desconectar</button>
+    </div>
+    <div class="stat" id="sSp">Configura el ACT-3X en modo RPM (1 pulso/vuelta) o SCALE = 60/N.</div>
+    <div class="stat">Última línea: <span class="kv" id="vLine">–</span></div>
+  </div>
+
+  <div class="card">
+    <h2>Calibración del par</h2>
+    <div class="tabs"><button id="tabG" class="act">Geometría del eje</button><button id="tabK">Factor directo</button></div>
+    <div id="panG">
+      <label>Diámetro exterior Do<input type="number" id="cDo" value="100" step="any"><span class="u">mm</span></label>
+      <label>Diámetro interior Di<input type="number" id="cDi" value="0" step="any"><span class="u">mm</span></label>
+      <label>Módulo E<input type="number" id="cE" value="206800" step="any"><span class="u">N/mm²</span></label>
+      <label>Poisson ν<input type="number" id="cNu" value="0.30" step="any"><span class="u"></span></label>
+      <label>Factor de galga GF<input type="number" id="cGF" value="2.0" step="any"><span class="u"></span></label>
+      <label>Ganancia transmisor GXMT<select id="cGx"><option>500</option><option>1000</option><option selected>2000</option><option>4000</option><option>8000</option><option>16000</option></select></label>
+      <label>Ganancia sistema S (RX10K)<input type="number" id="cS" value="2000" step="1"><span class="u"></span></label>
+    </div>
+    <div id="panK" style="display:none">
+      <label>Sensibilidad<input type="number" id="cK" value="1.0" step="any"><span class="u">kN·m/V</span></label>
+      <div class="note">Usa este modo si has calibrado con pesos muertos o tienes el factor de otra fuente.</div>
+    </div>
+    <hr>
+    <label>Polaridad<select id="cPol"><option value="1">Normal (+)</option><option value="-1">Invertida (−)</option></select></label>
+    <label>Unidad de par<select id="cUnit"><option value="Nm">N·m</option><option value="kNm" selected>kN·m</option></select></label>
+    <div class="stat">Sensibilidad: <span class="kv" id="vK">–</span> · Fondo escala (10 V): <span class="kv" id="vFS">–</span></div>
+    <div class="stat">Shunt (galgas 350 Ω): REF1 → <span class="kv" id="vR1">–</span> V · REF2 → <span class="kv" id="vR2">–</span> V</div>
+    <div class="row" style="margin-top:8px">
+      <button id="bTare">Cero de par (tara)</button>
+      <button id="bTare0">Quitar tara</button>
+      <span class="stat" id="vTare" style="margin:0">tara 0 V</span>
+    </div>
+    <div class="note">Haz la tara con el eje parado y sin carga, después del AutoZero del RX10K.</div>
+  </div>
+
+  <div class="card">
+    <h2>Promedios y CSV</h2>
+    <label>Ventana de la lectura<input type="number" id="aWin" value="2" step="0.5" min="0.2"><span class="u">s</span></label>
+    <label>Ventana de los gráficos<input type="number" id="gWin" value="60" step="10" min="10"><span class="u">s</span></label>
+    <label>Decimal del CSV<select id="csvDec"><option value=",">coma (Excel ES)</option><option value=".">punto</option></select></label>
+  </div>
+</div>
+
+<!-- ============ COLUMNA DERECHA ============ -->
+<div>
+  <div class="big">
+    <div class="ro tq"><div class="n">Par en el eje</div><div class="v" id="oT">–</div><div class="s" id="oTs">–</div></div>
+    <div class="ro sp"><div class="n">Velocidad</div><div class="v" id="oN">–</div><div class="s" id="oNs">rpm</div></div>
+    <div class="ro pw"><div class="n">Potencia en el eje</div><div class="v" id="oP">–</div><div class="s" id="oPs">kW</div></div>
+  </div>
+
+  <canvas id="gT"></canvas>
+  <canvas id="gN"></canvas>
+  <canvas id="gP"></canvas>
+
+  <div class="card">
+    <h2>Registro continuo <span class="row"><button class="rec" id="bRec">● Grabar</button><button id="bRecCsv" disabled>Descargar CSV</button></span></h2>
+    <div class="stat" id="sRec">Guarda el par, las rpm y la potencia cada 50 ms (20 Hz).</div>
+  </div>
+
+  <div class="card">
+    <h2>Puntos de ensayo
+      <span class="row">
+        <label style="margin:0">Promedio <input type="number" id="pDur" value="10" min="1" style="width:60px"> s</label>
+        <button class="pri" id="bPt">Capturar punto</button>
+        <button id="bPtCsv">CSV</button>
+        <button id="bPtClr">Borrar</button>
+      </span>
+    </h2>
+    <div class="prog"><div id="pBar"></div></div>
+    <table>
+      <thead><tr>
+        <th>#</th><th>Hora</th><th>rpm</th><th>σ rpm</th><th id="thT">Par</th><th>σ par</th><th>P eje kW</th>
+        <th>Q m³/h</th><th>Δp bar</th><th>P hid kW</th><th>η %</th><th></th>
+      </tr></thead>
+      <tbody id="tbPts"></tbody>
+    </table>
+    <div class="note">Escribe Q y Δp de cada punto para obtener P<sub>hid</sub> = Q·Δp/36 kW (Q en m³/h, Δp en bar) y el rendimiento η = P<sub>hid</sub>/P<sub>eje</sub>.</div>
+  </div>
+</div>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const hasSerial = "serial" in navigator;
+if(!hasSerial) $("noSerial").style.display="block";
+
+/* ---------------- Ajustes persistentes ---------------- */
+const persistIds=["tBaud","tMode","tPoll","tFac","cDo","cDi","cE","cNu","cGF","cGx","cS","cK","cPol","cUnit","aWin","gWin","csvDec","pDur"];
+const CFG_KEYS={tBaud:"tacometro_baudios",tMode:"tacometro_lectura",tPoll:"tacometro_sondeo_ms",tFac:"tacometro_factor_rpm",
+  cDo:"eje_Do_mm",cDi:"eje_Di_mm",cE:"E_Nmm2",cNu:"poisson",cGF:"factor_galga",cGx:"ganancia_transmisor",cS:"ganancia_sistema",
+  cK:"sensibilidad_kNm_V",cPol:"polaridad",cUnit:"unidad_par",aWin:"ventana_lectura_s",gWin:"ventana_graficos_s",csvDec:"csv_decimal",pDur:"promedio_punto_s"};
+function getConfig(){
+  const c={tipo:"config_banco_bomba",version:1,guardada:new Date().toISOString(),
+    nombre:$("cfgName").value,notas:$("cfgNotes").value,modo_calibracion:calMode==="G"?"geometria":"directo",tara_V:tareV};
+  for(const [id,k] of Object.entries(CFG_KEYS)) c[k]=$(id).value;
+  return c;
+}
+function applyConfig(c){
+  if(!c||typeof c!=="object") throw new Error("fichero no válido");
+  for(const [id,k] of Object.entries(CFG_KEYS)) if(c[k]!==undefined && c[k]!==null) $(id).value=c[k];
+  $("cfgName").value=c.nombre||""; $("cfgNotes").value=c.notas||"";
+  tareV=isFinite(+c.tara_V)?+c.tara_V:0;
+  setCalMode(c.modo_calibracion==="directo"?"K":"G");
+  updateCal(); renderPts?.(); saveSettings();
+}
+function loadSettings(){ try{ const s=JSON.parse(localStorage.getItem("bancoBomba")||"null"); if(s) applyConfig(s); }catch(e){} }
+function saveSettings(){ try{ localStorage.setItem("bancoBomba",JSON.stringify(getConfig())); }catch(e){} }
+
+/* --- Guardar / abrir configuraciones --- */
+function safeName(s){ return (s||"config").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w\- ]+/g,"").trim().replace(/\s+/g,"_")||"config"; }
+$("bCfgSave").onclick=()=>{
+  const c=getConfig(), a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(c,null,2)],{type:"application/json"}));
+  a.download="config_banco_"+safeName(c.nombre)+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  $("sCfg").textContent="Configuración descargada como "+a.download;
+};
+$("bCfgOpen").onclick=()=>$("fCfg").click();
+$("fCfg").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ applyConfig(JSON.parse(await f.text())); $("sCfg").textContent="Abierta: "+f.name; }
+  catch(err){ $("sCfg").textContent="No se pudo abrir: "+err.message; }
+  e.target.value="";
+};
+function stored(){ try{ return JSON.parse(localStorage.getItem("bancoBombaCfgs")||"{}"); }catch(e){ return {}; } }
+function refreshList(sel){ const s=stored(), l=$("cfgList");
+  l.innerHTML='<option value="">—</option>'+Object.keys(s).sort().map(n=>`<option>${n.replace(/</g,"&lt;")}</option>`).join("");
+  if(sel) l.value=sel; }
+$("bCfgStore").onclick=()=>{
+  let n=$("cfgName").value.trim() || prompt("Nombre de la configuración:"); if(!n) return;
+  $("cfgName").value=n; const s=stored();
+  if(s[n] && !confirm("Ya existe «"+n+"». ¿Sustituirla?")) return;
+  s[n]=getConfig(); try{ localStorage.setItem("bancoBombaCfgs",JSON.stringify(s)); }catch(e){ $("sCfg").textContent="El navegador no deja guardar aquí; usa «Guardar en fichero»."; return; }
+  refreshList(n); $("sCfg").textContent="Guardada en el navegador: "+n;
+};
+$("bCfgLoad").onclick=()=>{ const n=$("cfgList").value; if(!n) return; applyConfig(stored()[n]); $("sCfg").textContent="Cargada: "+n; };
+$("bCfgDel").onclick=()=>{ const n=$("cfgList").value; if(!n||!confirm("¿Eliminar «"+n+"»?")) return;
+  const s=stored(); delete s[n]; try{ localStorage.setItem("bancoBombaCfgs",JSON.stringify(s)); }catch(e){} refreshList(); $("sCfg").textContent="Eliminada: "+n; };
+["cfgName","cfgNotes"].forEach(i=>$(i).addEventListener("change",saveSettings));
+
+/* ---------------- Calibración ---------------- */
+let calMode="G", tareV=0;
+function setCalMode(m){ calMode=m; $("panG").style.display=m==="G"?"":"none"; $("panK").style.display=m==="K"?"":"none";
+  $("tabG").classList.toggle("act",m==="G"); $("tabK").classList.toggle("act",m==="K"); updateCal(); }
+$("tabG").onclick=()=>{setCalMode("G");saveSettings();};
+$("tabK").onclick=()=>{setCalMode("K");saveSettings();};
+
+let kNmPerV=1000; // N·m por voltio de salida del RX10K
+function updateCal(){
+  const Gx=+$("cGx").value, S=+$("cS").value||Gx;
+  if(calMode==="G"){
+    const Do=+$("cDo").value, Di=+$("cDi").value, E=+$("cE").value, nu=+$("cNu").value, GF=+$("cGF").value;
+    // Binsfeld TT10K, Apéndice B1 (métrico): T_FS[N·m] = VFS·π·E·4·(Do⁴−Di⁴) / (VEXC·GF·N·16000·(1+ν)·GXMT·Do)
+    const TFS = 10*Math.PI*E*4*(Do**4-Di**4)/(2.5*GF*4*16000*(1+nu)*Gx*Do); // a 10 V con S = GXMT
+    kNmPerV = TFS/10 * Gx/S;
+  } else kNmPerV = (+$("cK").value)*1000;
+  const u=unit();
+  $("vK").textContent = fmt(kNmPerV/u.div, u.div===1?2:4)+" "+u.lab+"/V";
+  $("vFS").textContent = fmt(kNmPerV*10/u.div, u.div===1?1:3)+" "+u.lab;
+  const eFS=2e6/Gx; // µε a fondo de escala con GF=2
+  $("vR1").textContent = fmt(100/eFS*10*S/Gx,3);
+  $("vR2").textContent = fmt(500/eFS*10*S/Gx,3);
+  $("thT").textContent="Par "+u.lab;
+  $("vTare").textContent="tara "+fmt(tareV,4)+" V";
+}
+function unit(){ return $("cUnit").value==="kNm"?{div:1000,lab:"kN·m"}:{div:1,lab:"N·m"}; }
+persistIds.forEach(i=>$(i).addEventListener("change",()=>{updateCal();saveSettings();}));
+$("bTare").onclick=()=>{ const v=meanV(1.0); if(isFinite(v)){tareV=v;updateCal();saveSettings();} };
+$("bTare0").onclick=()=>{tareV=0;updateCal();saveSettings();};
+
+/* ---------------- Datos ---------------- */
+const BIN_MS=50, KEEP_S=900;
+let bins=[];           // {t(s), V, T(N·m), n(rpm), P(kW)}
+let acc={s:0,c:0};     // acumulador de tramas del RX10K
+let lastRpm=NaN, lastRpmT=-1e9, rpmHist=[]; // {t,n}
+let frames=0, frameErr=0, lastFrameT=-1e9;
+const t0=performance.now(); const now=()=> (performance.now()-t0)/1000;
+
+function pushFrameMv(mv){ acc.s+=mv; acc.c++; frames++; lastFrameT=now(); }
+function pushRpm(n){ lastRpm=n; lastRpmT=now(); rpmHist.push({t:lastRpmT,n}); if(rpmHist.length>20000) rpmHist.splice(0,5000); }
+
+setInterval(()=>{
+  const t=now();
+  let V=NaN;
+  if(acc.c>0){ V=acc.s/acc.c/1000; acc.s=0; acc.c=0; }
+  else if(t-lastFrameT>0.5) V=NaN;
+  else return; // sin tramas en este bin pero el enlace está vivo
+  const T = isFinite(V)? (+$("cPol").value)*(V-tareV)*kNmPerV : NaN;
+  const n = (t-lastRpmT<2)? lastRpm : NaN;
+  const P = T*n*Math.PI/30/1000;
+  const b={t,V,T,n,P};
+  bins.push(b); if(rec.on) rec.data.push(b);
+  if(bins.length>KEEP_S*1000/BIN_MS) bins.splice(0,2000);
+},BIN_MS);
+
+function sliceWin(sec){ const t=now()-sec; let i=bins.length-1; while(i>=0&&bins[i].t>=t) i--; return bins.slice(i+1); }
+function stats(arr,key){ const v=arr.map(b=>b[key]).filter(isFinite); if(!v.length) return {m:NaN,s:NaN,n:0};
+  const m=v.reduce((a,b)=>a+b,0)/v.length; const s=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,v.length-1)); return {m,s,n:v.length}; }
+function meanV(sec){ return stats(sliceWin(sec),"V").m; }
+
+/* ---------------- Parser RX10K ---------------- */
+// 4 bytes por muestra: 0x01, lo, hi, 0x0D; int16 con signo = mV de salida
+function makeRxParser(){
+  let buf=new Uint8Array(0);
+  return chunk=>{
+    const nb=new Uint8Array(buf.length+chunk.length); nb.set(buf); nb.set(chunk,buf.length); buf=nb;
+    let i=0;
+    while(i+4<=buf.length){
+      if(buf[i]===0x01 && buf[i+3]===0x0D){
+        let v=buf[i+1]|(buf[i+2]<<8); if(v&0x8000) v-=0x10000;
+        pushFrameMv(v); i+=4;
+      } else { i++; frameErr++; }
+    }
+    buf=buf.slice(i);
+  };
+}
+
+/* ---------------- Parser ACT-3X ---------------- */
+function makeTachParser(){
+  let s="";
+  const dec=new TextDecoder();
+  return chunk=>{
+    s+=dec.decode(chunk,{stream:true});
+    let k;
+    while((k=s.search(/[\r\n]/))>=0){
+      const line=s.slice(0,k).trim(); s=s.slice(k+1);
+      if(!line) continue;
+      $("vLine").textContent=line;
+      if(/^(SS|SR|LR|OK|Err|R2)/i.test(line)) continue; // mensajes de alarmas/estado
+      const m=line.replace(",",".").match(/[-+]?\d*\.?\d+/);
+      if(m) pushRpm(parseFloat(m[0])*(+$("tFac").value||1));
+    }
+    if(s.length>200) s=s.slice(-50);
+  };
+}
+
+/* ---------------- Web Serial ---------------- */
+const links={tq:null,sp:null};
+async function openLink(key, baud, parser, onOpen){
+  const port=await navigator.serial.requestPort();
+  await port.open({baudRate:baud,dataBits:8,parity:"none",stopBits:1,flowControl:"none",bufferSize:65536});
+  const L={port,reader:null,writer:null,alive:true,timer:null};
+  links[key]=L;
+  if(port.writable) L.writer=port.writable.getWriter();
+  if(onOpen) await onOpen(L);
+  (async()=>{
+    while(L.alive && port.readable){
+      L.reader=port.readable.getReader();
+      try{ for(;;){ const {value,done}=await L.reader.read(); if(done) break; if(value) parser(value); } }
+      catch(e){ console.warn(key,e); }
+      finally{ try{L.reader.releaseLock();}catch(e){} }
+    }
+  })();
+  return L;
+}
+async function closeLink(key){
+  const L=links[key]; if(!L) return; L.alive=false; clearInterval(L.timer);
+  try{ if(key==="sp" && L.writer) await L.writer.write(new TextEncoder().encode("@D2\r")); }catch(e){}
+  try{ await L.reader?.cancel(); }catch(e){}
+  try{ L.writer?.releaseLock(); }catch(e){}
+  try{ await L.port.close(); }catch(e){}
+  links[key]=null;
+}
+$("bTq").onclick=async()=>{
+  try{ await openLink("tq",115200,makeRxParser());
+    $("bTq").disabled=true; $("bTqOff").disabled=false; $("sTq").textContent="Conectado a 115200 bit/s."; }
+  catch(e){ $("sTq").textContent="Error: "+e.message; }
+};
+$("bTqOff").onclick=async()=>{ await closeLink("tq"); $("bTq").disabled=false; $("bTqOff").disabled=true; $("sTq").textContent="Desconectado."; };
+
+$("bSp").onclick=async()=>{
+  try{
+    await openLink("sp",+$("tBaud").value,makeTachParser(),async L=>{
+      const enc=new TextEncoder();
+      const send=async c=>{ try{ await L.writer.write(enc.encode(c+"\r")); }catch(e){} };
+      if($("tMode").value==="D1") await send("@D1");
+      else { await send("@D2"); L.timer=setInterval(()=>send("@D3"),Math.max(30,+$("tPoll").value)); }
+    });
+    $("bSp").disabled=true; $("bSpOff").disabled=false;
+    $("sSp").textContent="Conectado a "+$("tBaud").value+" bit/s ("+($("tMode").value==="D1"?"flujo @D1, ~2 lecturas/s":"sondeo @D3")+").";
+  }catch(e){ $("sSp").textContent="Error: "+e.message; }
+};
+$("bSpOff").onclick=async()=>{ await closeLink("sp"); $("bSp").disabled=false; $("bSpOff").disabled=true; $("sSp").textContent="Desconectado."; };
+
+/* ---------------- Simulación ---------------- */
+let simTimer=null, simPh=0;
+$("sim").onchange=()=>{
+  clearInterval(simTimer); simTimer=null;
+  if($("sim").checked){
+    let rpmTarget=1480, k=0;
+    simTimer=setInterval(()=>{
+      const t=now(); k++;
+      if(k%400===0) rpmTarget=[990,1480,1750,1480][(k/400)%4|0];
+      const n=(lastRpm||0)+(rpmTarget-(lastRpm||0))*0.05;
+      const Tnm=0.0035*n*n/ (kNmPerV>0?1:1); // par ~ n² (bomba centrífuga)
+      const vOut=Tnm/kNmPerV;
+      for(let i=0;i<120;i++){ simPh+=2*Math.PI*(n/60)/2400;
+        const mv=Math.round((vOut*(1+0.03*Math.sin(simPh*5))+ (Math.random()-.5)*0.02)*1000); pushFrameMv(mv); }
+      if(k%2===0) pushRpm(n+(Math.random()-.5)*0.6);
+      $("vLine").textContent="(sim) "+n.toFixed(1);
+    },50);
+  }
+};
+
+/* ---------------- Lecturas y gráficos ---------------- */
+function fmt(x,d){ return isFinite(x)? x.toFixed(d).replace(/^-0(\.0+)?$/,"0$1") : "–"; }
+let lastFrames=0, lastFrameCount=performance.now();
+setInterval(()=>{
+  const w=sliceWin(Math.max(0.2,+$("aWin").value)), u=unit();
+  const T=stats(w,"T"), N=stats(w,"n"), P=stats(w,"P");
+  const dT=u.div===1?1:3;
+  $("oT").textContent=fmt(T.m/u.div,dT); $("oTs").textContent=u.lab+" · σ "+fmt(T.s/u.div,dT);
+  $("oN").textContent=fmt(N.m,1); $("oNs").textContent="rpm · σ "+fmt(N.s,2);
+  $("oP").textContent=fmt(P.m,P.m<100?2:1); $("oPs").textContent="kW · σ "+fmt(P.s,2);
+  const lb=bins[bins.length-1];
+  $("vOut").textContent=lb?fmt(lb.V,3):"–";
+  const nowp=performance.now(); const fr=(frames-lastFrames)/((nowp-lastFrameCount)/1000); lastFrames=frames; lastFrameCount=nowp;
+  $("vFr").textContent=fmt(fr,0); $("vErr").textContent=frameErr;
+  const tqOk=now()-lastFrameT<0.5, spOk=now()-lastRpmT<2;
+  $("dTq").className="dot "+(tqOk?(lb&&lb.V<-11.5?"bad":"on"):"");
+  $("dSp").className="dot "+(spOk?"on":"");
+  if(lb && lb.V<-11.5) $("sTq").textContent="Salida a −12 V: error de enlace Tx→Rx o fuera de rango (ver RX10K).";
+  else if(lb && Math.abs(lb.V)>10) $("sTq").textContent="Aviso: por encima del fondo de escala de ±10 V.";
+  drawAll();
+},250);
+
+function setupCanvas(c){ const r=c.getBoundingClientRect(), d=devicePixelRatio||1;
+  if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){ c.width=Math.round(r.width*d); c.height=Math.round(r.height*d); }
+  const g=c.getContext("2d"); g.setTransform(d,0,0,d,0,0); return {g,W:r.width,H:r.height}; }
+function niceStep(range){ const r=range/4, p=10**Math.floor(Math.log10(r)), m=r/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; }
+function strip(c,key,color,label,scale,dec){
+  const {g,W,H}=setupCanvas(c); g.clearRect(0,0,W,H);
+  const win=+$("gWin").value||60, tN=now(), data=bins.filter(b=>b.t>=tN-win);
+  const L=52,R=10,Tp=20,B=18, pw=W-L-R, ph=H-Tp-B;
+  const ys=data.map(b=>b[key]/scale).filter(isFinite);
+  let lo=Math.min(...ys), hi=Math.max(...ys);
+  if(!ys.length){lo=0;hi=1;} if(hi-lo<1e-9){ const m=Math.abs(hi)*0.05||1; lo-=m; hi+=m; }
+  const pad=(hi-lo)*0.08; lo-=pad; hi+=pad;
+  const st=niceStep(hi-lo);
+  g.font="11px system-ui"; g.fillStyle="#8a98a5"; g.strokeStyle="#2b3640"; g.lineWidth=1;
+  for(let v=Math.ceil(lo/st)*st; v<=hi; v+=st){ const y=Tp+ph*(1-(v-lo)/(hi-lo));
+    g.beginPath(); g.moveTo(L,y); g.lineTo(W-R,y); g.stroke(); g.textAlign="right"; g.fillText(v.toFixed(Math.max(0,-Math.floor(Math.log10(st)))),L-6,y+4); }
+  g.textAlign="center"; for(let s=0;s<=win;s+=win/6){ const x=L+pw*(1-s/win); g.fillText("−"+Math.round(s)+" s",x,H-4); }
+  g.textAlign="left"; g.fillStyle=color; g.font="600 12px system-ui"; g.fillText(label,L,14);
+  g.beginPath(); g.strokeStyle=color; g.lineWidth=1.6; let pen=false;
+  for(const b of data){ const v=b[key]/scale; if(!isFinite(v)){pen=false;continue;}
+    const x=L+pw*(1-(tN-b.t)/win), y=Tp+ph*(1-(v-lo)/(hi-lo));
+    pen? g.lineTo(x,y) : g.moveTo(x,y); pen=true; }
+  g.stroke();
+}
+function drawAll(){ const u=unit();
+  strip($("gT"),"T","#4fb3ff","Par ("+u.lab+")",u.div);
+  strip($("gN"),"n","#ffb547","Velocidad (rpm)",1);
+  strip($("gP"),"P","#5fd38d","Potencia (kW)",1); }
+
+/* ---------------- Registro continuo ---------------- */
+const rec={on:false,data:[],start:null};
+$("bRec").onclick=()=>{
+  rec.on=!rec.on;
+  if(rec.on){ rec.data=[]; rec.start=new Date(); $("bRec").textContent="■ Parar"; $("bRecCsv").disabled=true; $("sRec").textContent="Grabando…"; }
+  else { $("bRec").textContent="● Grabar"; $("bRecCsv").disabled=!rec.data.length;
+    $("sRec").textContent=rec.data.length+" muestras ("+fmt(rec.data.length*BIN_MS/1000,1)+" s)."; }
+};
+setInterval(()=>{ if(rec.on) $("sRec").textContent="Grabando… "+rec.data.length+" muestras"; },1000);
+function csvNum(x,d){ if(!isFinite(x)) return ""; const s=x.toFixed(d); return $("csvDec").value===","?s.replace(".",","):s; }
+function download(name,text){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function stamp(d){ const p=n=>String(n).padStart(2,"0"); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds()); }
+$("bRecCsv").onclick=()=>{
+  const t0r=rec.data[0]?.t||0;
+  let s="t_s;V_salida;Par_Nm;rpm;P_kW\n";
+  for(const b of rec.data) s+=[csvNum(b.t-t0r,3),csvNum(b.V,4),csvNum(b.T,2),csvNum(b.n,2),csvNum(b.P,3)].join(";")+"\n";
+  download("registro_bomba_"+stamp(rec.start)+".csv",s);
+};
+
+/* ---------------- Puntos de ensayo ---------------- */
+let pts=[], capturing=false;
+$("bPt").onclick=()=>{
+  if(capturing) return; capturing=true; $("bPt").disabled=true;
+  const dur=Math.max(1,+$("pDur").value), tA=now();
+  const iv=setInterval(()=>{
+    const el=now()-tA; $("pBar").style.width=Math.min(100,el/dur*100)+"%";
+    if(el>=dur){ clearInterval(iv);
+      const w=bins.filter(b=>b.t>=tA&&b.t<=tA+dur);
+      const T=stats(w,"T"), N=stats(w,"n"), P=stats(w,"P");
+      pts.push({time:new Date(),n:N.m,sn:N.s,T:T.m,sT:T.s,P:P.m,Q:"",dp:"",dur});
+      renderPts(); capturing=false; $("bPt").disabled=false; setTimeout(()=>$("pBar").style.width="0",600);
+    }
+  },100);
+};
+function renderPts(){
+  const u=unit(), dT=u.div===1?1:3;
+  $("tbPts").innerHTML=pts.map((p,i)=>{
+    const Q=parseFloat(String(p.Q).replace(",",".")), dp=parseFloat(String(p.dp).replace(",","."));
+    const Ph=Q*dp/36, eta=Ph/p.P*100;
+    return `<tr><td>${i+1}</td><td>${p.time.toLocaleTimeString()}</td><td>${fmt(p.n,1)}</td><td>${fmt(p.sn,2)}</td>
+      <td>${fmt(p.T/u.div,dT)}</td><td>${fmt(p.sT/u.div,dT)}</td><td>${fmt(p.P,2)}</td>
+      <td><input data-i="${i}" data-k="Q" value="${p.Q}"></td><td><input data-i="${i}" data-k="dp" value="${p.dp}"></td>
+      <td>${fmt(Ph,2)}</td><td>${fmt(eta,1)}</td><td><button data-del="${i}" title="Borrar">✕</button></td></tr>`;
+  }).join("");
+  $("tbPts").querySelectorAll("input").forEach(el=>el.onchange=()=>{ pts[+el.dataset.i][el.dataset.k]=el.value; renderPts(); });
+  $("tbPts").querySelectorAll("button[data-del]").forEach(el=>el.onclick=()=>{ pts.splice(+el.dataset.del,1); renderPts(); });
+}
+$("cUnit").addEventListener("change",renderPts);
+$("bPtClr").onclick=()=>{ if(!pts.length||confirm("¿Borrar todos los puntos?")){ pts=[]; renderPts(); } };
+$("bPtCsv").onclick=()=>{
+  let s="punto;hora;promedio_s;rpm;sigma_rpm;Par_Nm;sigma_Par_Nm;P_eje_kW;Q_m3h;dp_bar;P_hid_kW;eta_pct\n";
+  pts.forEach((p,i)=>{ const Q=parseFloat(String(p.Q).replace(",",".")), dp=parseFloat(String(p.dp).replace(",",".")), Ph=Q*dp/36;
+    s+=[i+1,p.time.toLocaleTimeString(),p.dur,csvNum(p.n,2),csvNum(p.sn,3),csvNum(p.T,2),csvNum(p.sT,2),csvNum(p.P,3),
+        csvNum(Q,3),csvNum(dp,3),csvNum(Ph,3),csvNum(Ph/p.P*100,2)].join(";")+"\n"; });
+  download("puntos_bomba_"+stamp(new Date())+".csv",s);
+};
+
+
+/* ---------------- App instalable y actualizaciones ---------------- */
+const APP_VERSION='1.0';   // al publicar una versión nueva, cámbiala junto con V en sw.js
+$("appv").textContent=APP_VERSION;
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; $("bInstall").style.display=""; });
+$("bInstall").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall=null; $("bInstall").style.display="none"; };
+function updBanner(){
+  if($("updBan")) return;
+  const d=document.createElement("div"); d.id="updBan";
+  d.style.cssText="position:fixed;right:16px;bottom:16px;background:#1f4a6e;color:#fff;border:1px solid #2c6a9c;border-radius:8px;padding:10px 14px;display:flex;gap:10px;align-items:center;z-index:99;box-shadow:0 6px 20px #0008";
+  d.innerHTML='Hay una versión nueva <button id="updGo" class="pri">Actualizar</button><button id="updNo" style="background:none;border:0;color:#fff;font-size:18px">×</button>';
+  document.body.appendChild(d);
+  $("updGo").onclick=()=>location.reload(); $("updNo").onclick=()=>d.remove();
+}
+if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){
+  navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.t==="upd") updBanner(); });
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{}));
+}
+
+loadSettings(); updateCal(); renderPts(); refreshList();
+window.addEventListener("resize",drawAll);
+</script>
+</body>
+</html>

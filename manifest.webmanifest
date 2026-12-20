@@ -1,0 +1,16 @@
+{
+ "name": "Potencia en banco de bomba",
+ "short_name": "Banco bomba",
+ "description": "Medida de par, rpm y potencia en banco de pruebas de bomba con torsiómetro Binsfeld TorqueTrak 10K y tacómetro Monarch ACT-3X por puerto serie.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0f1418",
+ "theme_color": "#1f4a6e",
+ "lang": "es",
+ "icons": [
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+  {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+ ]
+}
