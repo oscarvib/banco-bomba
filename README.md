@@ -20,6 +20,7 @@ Herramienta web para medir **par, velocidad y potencia en el eje** en un banco d
 - Registro continuo a 20 Hz y captura de puntos de ensayo promediados, con Q y Δp para obtener potencia hidráulica y rendimiento.
 - Exportación a CSV (separador `;`, coma o punto decimal).
 - Guardar y abrir configuraciones de medida (fichero `.json` o en el navegador).
+- Manual integrado (botón «Manual»): técnicas de medida del par y la velocidad, calibración, incertidumbre, conexionado y procedimiento de ensayo; imprimible.
 - Modo simulación para probar sin equipos.
 - Instalable como app con icono y funciona sin conexión.
 

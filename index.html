@@ -56,6 +56,34 @@ hr{border:none;border-top:1px solid var(--line);margin:10px 0}
 .tabs button.act{border-color:var(--acc);color:var(--acc)}
 .prog{height:4px;background:var(--panel2);border-radius:2px;overflow:hidden;margin-top:6px}
 .prog div{height:100%;width:0;background:var(--pw)}
+
+.man{position:fixed;inset:0;background:#000a;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.manBox{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:min(1100px,100%);height:min(92vh,100%);display:flex;flex-direction:column;overflow:hidden}
+.manHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.manBody{display:flex;flex:1;min-height:0}
+.manToc{width:220px;border-right:1px solid var(--line);padding:10px;overflow:auto;flex-shrink:0}
+.manToc a{display:block;color:var(--mut);text-decoration:none;padding:5px 8px;border-radius:4px;font-size:13px}
+.manToc a:hover{background:var(--panel2);color:var(--tx)}
+.manTxt{flex:1;overflow:auto;padding:6px 26px 30px;line-height:1.55}
+.manTxt h3{color:var(--acc);margin:22px 0 8px;font-size:16px}
+.manTxt li{margin:3px 0}
+.manTxt code{background:var(--panel2);padding:1px 5px;border-radius:3px}
+.eq{background:var(--panel2);border-left:3px solid var(--acc);padding:7px 12px;font-family:Cambria,Georgia,serif;font-size:15px;border-radius:0 4px 4px 0}
+.tip{background:#12301f;border:1px solid #23573a;padding:8px 12px;border-radius:6px}
+.warn2{background:#3a2a12;border:1px solid #6b4a17;color:#ffdca6;padding:8px 12px;border-radius:6px}
+table.mt{margin:6px 0 10px}
+table.mt td,table.mt th{text-align:left;vertical-align:top}
+@media(max-width:800px){.manToc{display:none}}
+@media print{
+  body.printMan > *:not(#manual){display:none!important}
+  body.printMan #manual{position:static;background:#fff;padding:0;display:block!important}
+  body.printMan .manBox{height:auto;border:none;background:#fff;color:#000}
+  body.printMan .manHead,body.printMan .manToc{display:none}
+  body.printMan .manTxt{overflow:visible;color:#000}
+  body.printMan .manTxt h3{color:#1f4a6e}
+  body.printMan .eq,body.printMan .tip,body.printMan .warn2,body.printMan code{background:#f2f4f6;color:#000;border-color:#999}
+  body.printMan th,body.printMan td{border-color:#bbb;color:#000}
+}
 </style>
 </head>
 <body>
@@ -65,6 +93,7 @@ hr{border:none;border-top:1px solid var(--line);margin:10px 0}
     <div class="sub">Par: Binsfeld TorqueTrak 10K (RX10K, RS-232 binario 2400 Hz) · Velocidad: Monarch ACT-3X (serie ASCII) · Web Serial (Chrome/Edge)</div>
   </div>
   <div style="margin-left:auto" class="row">
+    <button id="bMan">📖 Manual</button>
     <button id="bInstall" style="display:none">Instalar app</button>
     <label style="margin:0"><input type="checkbox" id="sim"> &nbsp;Modo simulación</label>
   </div>
@@ -197,6 +226,165 @@ hr{border:none;border-top:1px solid var(--line);margin:10px 0}
   </div>
 </div>
 </main>
+
+<!-- ============ MANUAL ============ -->
+<div id="manual" class="man" style="display:none" role="dialog" aria-label="Manual">
+<div class="manBox">
+<div class="manHead"><b>Manual · Potencia en banco de bomba</b><span class="row" style="margin-left:auto"><button onclick="window.print()">Imprimir</button><button id="bManClose">Cerrar ✕</button></span></div>
+<div class="manBody">
+<nav class="manToc">
+  <a href="#m-intro">1. Qué mide la app</a>
+  <a href="#m-par">2. Medida del par</a>
+  <a href="#m-tele">3. Telemetría TorqueTrak 10K</a>
+  <a href="#m-cal">4. Calibración del par</a>
+  <a href="#m-vel">5. Medida de la velocidad</a>
+  <a href="#m-act">6. Tacómetro ACT-3X</a>
+  <a href="#m-pot">7. Potencia y rendimiento</a>
+  <a href="#m-inc">8. Incertidumbre</a>
+  <a href="#m-con">9. Conexionado</a>
+  <a href="#m-op">10. Procedimiento de ensayo</a>
+  <a href="#m-app">11. Uso de la app</a>
+  <a href="#m-fallos">12. Problemas frecuentes</a>
+</nav>
+<article class="manTxt">
+
+<h3 id="m-intro">1. Qué mide la app</h3>
+<p>La potencia mecánica que el motor entrega a la bomba es el producto del <b>par</b> en el eje por la <b>velocidad angular</b>:</p>
+<p class="eq">P = T · ω = T · 2π·n / 60 &nbsp;&nbsp;→&nbsp;&nbsp; P [kW] = T [N·m] · n [rpm] / 9549</p>
+<p>La app lee las dos magnitudes en digital por los puertos serie de los instrumentos:</p>
+<ul>
+<li><b>Par:</b> galgas extensométricas pegadas al eje + telemetría Binsfeld TorqueTrak 10K (transmisor TX10K-S girando con el eje, receptor RX10K fijo).</li>
+<li><b>Velocidad:</b> sensor óptico Monarch ROS-W con cinta reflectante + tacómetro de panel Monarch ACT-3X.</li>
+</ul>
+<p>Con el caudal y la presión diferencial de la bomba (introducidos a mano en cada punto) calcula además la potencia hidráulica y el rendimiento.</p>
+
+<h3 id="m-par">2. Medida del par: galgas extensométricas</h3>
+<p>Un eje sometido a torsión sufre una tensión tangencial en su superficie:</p>
+<p class="eq">τ = 16·T·D<sub>o</sub> / (π·(D<sub>o</sub><sup>4</sup> − D<sub>i</sub><sup>4</sup>))</p>
+<p>La tensión tangencial pura equivale a dos tensiones principales iguales y de signo contrario a <b>±45°</b> del eje: una de tracción y otra de compresión. Por eso las galgas de par se pegan a 45°, donde la deformación es máxima:</p>
+<p class="eq">ε<sub>45°</sub> = τ·(1+ν) / E</p>
+<p>Se usa un <b>puente de Wheatstone completo</b> de 4 galgas activas: dos a +45° y dos a −45°, normalmente en dos rosetas en forma de «V» opuestas 180°. Así:</p>
+<ul>
+<li>las cuatro galgas suman su señal (máxima sensibilidad, N = 4);</li>
+<li>la <b>flexión</b> y el <b>esfuerzo axil</b> se cancelan (afectan igual a las galgas de ramas opuestas);</li>
+<li>la <b>temperatura</b> se compensa, porque todas las galgas se dilatan igual.</li>
+</ul>
+<p>El puente se alimenta con V<sub>EXC</sub> = 2,5 V y da una tensión de salida de unos pocos milivoltios:</p>
+<p class="eq">V<sub>in</sub> / V<sub>EXC</sub> = GF · ε · N / 4</p>
+<p>donde GF es el factor de galga (≈ 2,0, viene en el sobre de las galgas). A ±500 µε y GF = 2 la salida es de solo ±2,5 mV: por eso hay que amplificar mucho y llevar los cables cortos.</p>
+<p class="tip"><b>Buenas prácticas de instalación:</b> galgas a 45° exactos (un error de 4° es despreciable, más no); pegar en una zona de sección constante, lejos de chaveteros, cambios de diámetro y acoplamientos (al menos 1 diámetro); superficie lijada y desengrasada; proteger con M-Coat; cable de 4 hilos lo más corto posible y sujeto al eje.</p>
+
+<h3 id="m-tele">3. Telemetría TorqueTrak 10K</h3>
+<p>Como el eje gira, la señal del puente no puede salir por cable. El <b>TX10K-S</b>, sujeto al eje con cinta de fibra (10 vueltas o más, el extremo en el sentido de giro), alimenta el puente, amplifica la señal, la digitaliza (14 bits, 2400 muestras/s) y la envía por radio (902–925 MHz, 16 canales) al <b>RX10K</b>.</p>
+<ul>
+<li><b>Ganancia del transmisor (G<sub>XMT</sub>):</b> 500 a 16000; fija el rango. Con un puente completo, el fondo de escala (10 V) es ±(2·10<sup>6</sup>/G<sub>XMT</sub>) µε: 2000 → ±1000 µε, 4000 → ±500 µε. Se cambia con el mando RM10K, con el eje parado.</li>
+<li><b>Ganancia del sistema (S):</b> en el receptor, de 0,25 a 4 veces G<sub>XMT</sub>. Sirve para dejar una escala redonda (p. ej. 1 V = 1 kN·m).</li>
+<li><b>Filtro:</b> paso bajo de 500 a 1 Hz. Para potencia media basta 15–60 Hz; para ver vibración torsional, 500 Hz.</li>
+<li><b>Input AutoZero:</b> toma como cero el valor actual. Se aplica <i>antes</i> de ajustar la ganancia y con el eje sin par.</li>
+<li><b>Salida digital (Com, DB9):</b> RS-232, 115200 baudios, 2400 muestras/s. Cada muestra son 4 bytes: 0x01, dato bajo, dato alto, 0x0D. El dato es un entero de 16 bits con signo igual a los mV de la salida (10000 = 10 V = fondo de escala). Es la que lee esta app.</li>
+</ul>
+<p>Si el enlace de radio falla, el RX10K pone la salida a <b>−12 V</b> y muestra «Tx→Rx Data Error». La app lo marca en rojo.</p>
+
+<h3 id="m-cal">4. Calibración del par</h3>
+<p><b>a) Calibración por cálculo (geometría).</b> Es la que hace la app en la pestaña «Geometría del eje», con la ecuación del Apéndice B1 del manual del TT10K:</p>
+<p class="eq">T<sub>FS</sub> [N·m] = 10·π·E·4·(D<sub>o</sub><sup>4</sup>−D<sub>i</sub><sup>4</sup>) / (2,5·GF·4·16000·(1+ν)·G<sub>XMT</sub>·D<sub>o</sub>) &nbsp;&nbsp;(D en mm, E en N/mm²)</p>
+<p>T<sub>FS</sub> es el par a 10 V con S = G<sub>XMT</sub>; la sensibilidad es T<sub>FS</sub>/10 · G<sub>XMT</sub>/S. Depende mucho del diámetro (D³): mide el eje en la zona de las galgas con micrómetro, no uses el diámetro nominal.</p>
+<p><b>b) Comprobación con shunt.</b> El TX10K-S tiene dos resistencias de precisión que se conectan en paralelo con una rama del puente y simulan una deformación conocida (con galgas de 350 Ω y GF = 2): <b>REF1 = 100 µε</b> y <b>REF2 = 500 µε</b>. Se activan 5 s con el mando RM10K. La app muestra los voltios que deberías leer; si difieren, ajusta S en el receptor. Comprueba toda la cadena desde las galgas, pero no el material ni la geometría del eje.</p>
+<p><b>c) Calibración con pesos muertos.</b> Es la más exacta: se cuelga una masa conocida a un brazo conocido (T = m·g·L) con el eje bloqueado y se ajusta la sensibilidad hasta leer ese par. Tiene en cuenta el E real, el diámetro real y la posición de las galgas. Usa un par de al menos el 10 % del rango, mejor cerca del de ensayo, y prueba en los dos sentidos. Introduce el resultado en la pestaña «Factor directo».</p>
+
+<h3 id="m-vel">5. Medida de la velocidad: sensor óptico ROS-W</h3>
+<p>El ROS-W emite luz roja con un LED y detecta el reflejo de una <b>cinta reflectante</b> pegada en el eje o el acoplamiento. Cada paso de la cinta da un pulso; el tacómetro mide la frecuencia de los pulsos.</p>
+<ul>
+<li><b>Distancia de trabajo:</b> hasta 1 m y 45° respecto a la cinta T-5. En el banco, 10–30 cm es lo ideal.</li>
+<li><b>Una sola marca</b> (1 pulso/vuelta) es lo más sencillo. Si pones N marcas, deben estar igual espaciadas; si no, la lectura oscila a la frecuencia de giro.</li>
+<li><b>Contraste:</b> la cinta debe destacar sobre un fondo mate y oscuro. Un eje brillante o pintura clara puede dar pulsos dobles: pinta de negro mate una franja alrededor de la cinta.</li>
+<li><b>Luz ambiente:</b> focos o luz solar directa sobre la zona pueden dar pulsos falsos; orienta el sensor algo inclinado (10–20°) para evitar el reflejo especular del propio eje.</li>
+<li>El <b>LED verde</b> del sensor indica que está viendo la cinta (parpadea a baja velocidad y queda fijo a alta).</li>
+</ul>
+
+<h3 id="m-act">6. Tacómetro ACT-3X</h3>
+<p>El ACT-3X no cuenta pulsos durante un tiempo fijo: mide con un reloj de cristal el <b>tiempo entre pulsos</b> durante un periodo mínimo («puerta») y calcula la frecuencia. Por eso es muy exacto (±0,001 % de la lectura con puerta STD) incluso a baja velocidad.</p>
+<ul>
+<li><b>Modo RPM:</b> para 1 pulso/vuelta (frecuencia × 60). Con N pulsos/vuelta usa el <b>modo SCALE</b> con factor 60/N.</li>
+<li><b>Puerta (GATE):</b> STD = 32,8 ms (más exacta, hasta ~31 medidas/s); FAST = 4,1 ms (hasta 244 medidas/s, ±0,01 %). Para potencia usa STD.</li>
+<li><b>Low End:</b> tiempo sin pulsos tras el que muestra 0 (12 s, 1 s o 0,5 s → mínimo de 5, 60 o 120 rpm con 1 pulso/vuelta).</li>
+<li><b>Pantalla:</b> se refresca cada 0,5 s con la media de las medidas de ese intervalo.</li>
+<li><b>Puerto serie:</b> 8N1 a la velocidad del menú bAUd. Comandos: <code>@D0</code> valor de pantalla una vez, <code>@D1</code>/<code>@D2</code> arrancar/parar el envío continuo del valor de pantalla (2 veces/s), <code>@D3</code> última medida calculada (se actualiza con cada puerta). La app usa por defecto <code>@D3</code> cada 100 ms.</li>
+</ul>
+
+<h3 id="m-pot">7. Potencia y rendimiento</h3>
+<p>La app agrupa las muestras del torsiómetro en intervalos de 50 ms y calcula en cada uno P = T·n·π/30 con la última velocidad recibida. Las lecturas grandes son la media de esos intervalos en la ventana elegida, y σ su desviación típica (indica la estabilidad del punto, no la exactitud).</p>
+<p><b>Potencia hidráulica</b> (Q en m³/h, Δp en bar):</p>
+<p class="eq">P<sub>hid</sub> [kW] = Q · Δp / 36 &nbsp;&nbsp;&nbsp; (equivale a ρ·g·Q·H)</p>
+<p><b>Rendimiento de la bomba:</b> η = P<sub>hid</sub> / P<sub>eje</sub>. Como el par se mide en el eje entre motor y bomba, es el rendimiento de la bomba sola (incluye cojinetes y cierre), no el del grupo motor-bomba.</p>
+<p class="tip">Para comparar con la curva del fabricante a otra velocidad, usa las leyes de semejanza: Q ∝ n, H ∝ n², P ∝ n³.</p>
+
+<h3 id="m-inc">8. Incertidumbre</h3>
+<p>La velocidad aporta muy poco (±0,001 %). Casi toda la incertidumbre de la potencia viene del par:</p>
+<table class="mt">
+<tr><th>Fuente</th><th>Valor típico</th><th>Comentario</th></tr>
+<tr><td>Error de ganancia del TT10K</td><td>±0,25 % de la lectura</td><td>se corrige con el shunt</td></tr>
+<tr><td>Error de cero</td><td>±0,16 % del fondo de escala</td><td>se corrige con AutoZero y tara</td></tr>
+<tr><td>Deriva térmica</td><td>0,005 %/°C ganancia; 0,004 % FS/°C cero</td><td>repite la tara si cambia la temperatura</td></tr>
+<tr><td>Diámetro del eje</td><td>1 % en D → 3 % en T</td><td>medir con micrómetro</td></tr>
+<tr><td>Módulo E y ν del material</td><td>2–3 %</td><td>se elimina con pesos muertos</td></tr>
+<tr><td>Alineación de las galgas</td><td>&lt;0,5 % con &lt;4°</td><td></td></tr>
+</table>
+<p>Con calibración por geometría cabe esperar del orden de ±3 % en la potencia; con calibración por pesos muertos, menos de ±1 %. Trabaja en la parte alta del rango: el error de cero pesa más cuanto menor es el par medido.</p>
+
+<h3 id="m-con">9. Conexionado</h3>
+<ul>
+<li><b>RX10K → PC:</b> conector Com (DB9) → cable DB9 del kit → adaptador USB-RS232 (mejor con chip FTDI) → PC.</li>
+<li><b>ROS-W → ACT-3X:</b> hilos estañados a +V(A) (alimentación 12 V), SIG (señal) y COM (común). La malla, a COM si no hay otra tierra.</li>
+<li><b>ACT-3X → PC:</b> puerto RS232 (DB9) con otro adaptador USB-RS232, o cable USB tipo B si es la versión USB.</li>
+</ul>
+<p class="warn2"><b>Lazos de masa:</b> en el RX10K la alimentación, la salida analógica y el puerto serie comparten masa. No conectes a la vez la salida analógica a un equipo con tierra y el puerto serie al PC. Usa el alimentador aislado que trae el kit.</p>
+<p class="warn2"><b>Seguridad:</b> el transmisor y la batería giran con el eje. Sujétalos con cinta de sobra, pon resguardo y no te quedes en el plano de giro durante el ensayo.</p>
+
+<h3 id="m-op">10. Procedimiento de ensayo</h3>
+<ol>
+<li><b>Preparar:</b> galgas pegadas y protegidas; TX10K-S y batería sujetos; cinta reflectante pegada sobre fondo mate; sensor ROS-W a 10–30 cm.</li>
+<li><b>Encender</b> el RX10K y el ACT-3X; dejar 15 minutos de calentamiento (la salida analógica del ACT-3X alcanza su exactitud a los 10 min).</li>
+<li><b>Enlace de radio:</b> mismo canal en TX y RX; girar el eje a mano y comprobar buena señal en todas las posiciones.</li>
+<li><b>Ganancia del transmisor</b> según el par esperado (que el máximo quede entre el 50 y el 90 % del fondo de escala). La calculadora de la app te da el par a 10 V.</li>
+<li><b>AutoZero</b> en el RX10K con el eje parado y sin par (sin acoplar la bomba si es posible, o con el circuito sin presión).</li>
+<li><b>Comprobar con shunt:</b> REF1 o REF2 con el mando; comparar con los voltios que indica la app y ajustar S si hace falta.</li>
+<li>En la app: abrir la configuración guardada (o crearla), <b>conectar</b> los dos puertos y comprobar que llegan ~2400 tramas/s y las rpm.</li>
+<li><b>Tara</b> en la app con el eje parado.</li>
+<li><b>Arrancar</b> la bomba, poner el primer punto de funcionamiento y esperar a que se estabilice (σ pequeña y sin tendencia en los gráficos).</li>
+<li><b>Capturar punto</b> (10–30 s de promedio); anotar Q y Δp de ese mismo intervalo.</li>
+<li>Repetir para todos los puntos (de válvula cerrada a caudal máximo y vuelta, para ver la histéresis).</li>
+<li>Al terminar, parar la bomba y <b>comprobar el cero</b>: si se ha movido más del 0,5 % del fondo de escala, repite la tara y los puntos dudosos.</li>
+<li><b>Exportar</b> los puntos y el registro a CSV y guardar la configuración con el ensayo.</li>
+</ol>
+
+<h3 id="m-app">11. Uso de la app</h3>
+<ul>
+<li>Funciona en <b>Chrome o Edge de escritorio</b> (Web Serial). Al pulsar «Conectar puerto» eliges el COM de cada equipo; Chrome no deja recordarlo, hay que elegirlo cada vez.</li>
+<li><b>Configuración de medida:</b> se guarda en fichero .json o en el navegador, y la última se recupera sola al abrir.</li>
+<li><b>Modo simulación:</b> genera datos de prueba para aprender a usarla sin equipos.</li>
+<li><b>Registro continuo:</b> guarda a 20 Hz; útil para arranques y transitorios.</li>
+<li><b>Puntos de ensayo:</b> promedio durante el tiempo elegido, con media y σ de rpm y par.</li>
+<li>Los CSV usan separador «;» y coma decimal para abrir directamente en Excel en español.</li>
+</ul>
+
+<h3 id="m-fallos">12. Problemas frecuentes</h3>
+<table class="mt">
+<tr><th>Síntoma</th><th>Causa probable</th><th>Solución</th></tr>
+<tr><td>Salida −12 V, punto rojo</td><td>Falla el enlace de radio</td><td>Canal, antena más cerca, batería del TX; bajar el filtro</td></tr>
+<tr><td>0 tramas/s</td><td>Puerto equivocado o RX apagado</td><td>Revisar COM, cable y adaptador</td></tr>
+<tr><td>Muchos «errores» de trama</td><td>Velocidad de puerto o cable defectuoso</td><td>Debe ser 115200; cambiar cable/adaptador</td></tr>
+<tr><td>El par no vuelve a cero al parar</td><td>Deriva térmica o galga dañada</td><td>Esperar a temperatura estable y repetir tara; revisar la instalación</td></tr>
+<tr><td>Par con signo contrario</td><td>Sentido de giro o cableado</td><td>Polaridad «Invertida» en la app</td></tr>
+<tr><td>Rpm al doble o erráticas</td><td>Reflejos además de la cinta</td><td>Fondo mate, inclinar el sensor, quitar luz directa</td></tr>
+<tr><td>Rpm no llegan</td><td>Baudios distintos o modo</td><td>Igualar bAUd del ACT-3X y la app; probar «Flujo @D1»</td></tr>
+<tr><td>Potencia oscilante</td><td>Pulsación de la bomba o vibración torsional</td><td>Aumentar la ventana de promedio o bajar el filtro del RX10K</td></tr>
+</table>
+<p class="note">Referencias: TorqueTrak 10K User's Guide (Binsfeld, 869500-9_H); ACT-3X Instruction Manual (Monarch, Rev. 1.3).</p>
+</article>
+</div>
+</div>
+</div>
 
 <script>
 "use strict";
@@ -531,7 +719,7 @@ $("bPtCsv").onclick=()=>{
 
 
 /* ---------------- App instalable y actualizaciones ---------------- */
-const APP_VERSION='1.0';   // al publicar una versión nueva, cámbiala junto con V en sw.js
+const APP_VERSION='1.1';   // al publicar una versión nueva, cámbiala junto con V en sw.js
 $("appv").textContent=APP_VERSION;
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; $("bInstall").style.display=""; });
@@ -548,6 +736,15 @@ if("serviceWorker" in navigator && /^https?:/.test(location.protocol)){
   navigator.serviceWorker.addEventListener("message",e=>{ if(e.data&&e.data.t==="upd") updBanner(); });
   window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{}));
 }
+
+
+/* ---------------- Manual ---------------- */
+function openMan(){ $("manual").style.display="flex"; document.body.classList.add("printMan"); }
+function closeMan(){ $("manual").style.display="none"; document.body.classList.remove("printMan"); }
+$("bMan").onclick=openMan; $("bManClose").onclick=closeMan;
+$("manual").addEventListener("click",e=>{ if(e.target.id==="manual") closeMan(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("manual").style.display!=="none") closeMan(); });
+document.querySelectorAll(".manToc a").forEach(a=>a.onclick=e=>{ e.preventDefault(); document.querySelector(a.getAttribute("href")).scrollIntoView({behavior:"smooth"}); });
 
 loadSettings(); updateCal(); renderPts(); refreshList();
 window.addEventListener("resize",drawAll);
