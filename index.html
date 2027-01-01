@@ -85,6 +85,7 @@ hr{border:none;border-top:1px solid var(--line);margin:10px 0}
 .manToc a:hover{background:var(--panel2);color:var(--tx)}
 .manTxt{flex:1;overflow:auto;padding:6px 26px 30px;line-height:1.55}
 .manTxt h3{color:var(--acc);margin:22px 0 8px;font-size:16px}
+.manTxt h4{margin:16px 0 6px;font-size:14px}
 .manTxt li{margin:3px 0}
 .manTxt code{background:var(--panel2);padding:1px 5px;border-radius:3px}
 .eq{background:var(--panel2);border-left:3px solid var(--acc);padding:7px 12px;font-family:Cambria,Georgia,serif;font-size:15px;border-radius:0 4px 4px 0}
@@ -103,6 +104,15 @@ table.mt td,table.mt th{text-align:left;vertical-align:top}
   body.printMan .eq,body.printMan .tip,body.printMan .warn2,body.printMan code{background:#f2f4f6;color:#000;border-color:#999}
   body.printMan th,body.printMan td{border-color:#bbb;color:#000}
 }
+
+.curves{display:grid;grid-template-columns:1fr;gap:8px}
+.curves canvas{height:230px;margin:0}
+.cset{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 18px;margin-bottom:8px}
+.cset label input,.cset label select{width:90px;margin-right:0}
+.bep{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;margin:6px 0 10px;font-variant-numeric:tabular-nums}
+.bep b{color:var(--acc)}
+.st-ok{color:var(--ok)} .st-w{color:var(--sp)}
+td.c{text-align:center}
 </style>
 </head>
 <body>
@@ -243,12 +253,35 @@ table.mt td,table.mt th{text-align:left;vertical-align:top}
     <div class="prog"><div id="pBar"></div></div>
     <table>
       <thead><tr>
-        <th>#</th><th>Hora</th><th>rpm</th><th>σ rpm</th><th id="thT">Par</th><th>σ par</th><th>P eje kW</th>
-        <th>Q m³/h</th><th>Δp bar</th><th>P hid kW</th><th>η %</th><th></th>
+        <th>Usar</th><th>#</th><th>Hora</th><th title="Estabilidad del punto">Estab.</th><th>rpm</th><th>σ rpm</th><th id="thT">Par</th><th>σ par</th><th>P eje kW</th>
+        <th>Q m³/h</th><th>Δp bar</th><th>H m</th><th>P hid kW</th><th>η %</th><th></th>
       </tr></thead>
       <tbody id="tbPts"></tbody>
     </table>
-    <div class="note">Escribe Q y Δp de cada punto para obtener P<sub>hid</sub> = Q·Δp/36 kW (Q en m³/h, Δp en bar) y el rendimiento η = P<sub>hid</sub>/P<sub>eje</sub>.</div>
+    <div class="note">Escribe Q y Δp (presión impulsión − aspiración) de cada punto. La altura H incluye las correcciones de cota y de velocidad de «Curvas de la bomba»; P<sub>hid</sub> = ρ·g·Q·H y η = P<sub>hid</sub>/P<sub>eje</sub>. «Estab.» marca ✓ si σ rpm &lt; 0,5 % y σ par &lt; 2 % de la media. Los puntos se conservan al cerrar la app.</div>
+  </div>
+
+  <div class="card">
+    <h2>Curvas de la bomba
+      <span class="row"><button id="bCvPng">Imagen PNG</button><button id="bCvCsv">CSV curvas</button></span>
+    </h2>
+    <div class="cset">
+      <label>Densidad ρ<input type="number" id="kRho" value="998" step="any"><span class="u">kg/m³</span></label>
+      <label>Cota manóm. imp.−asp. Δz<input type="number" id="kDz" value="0" step="any"><span class="u">m</span></label>
+      <label>Ø int. aspiración<input type="number" id="kDa" value="" step="any" placeholder="—"><span class="u">mm</span></label>
+      <label>Ø int. impulsión<input type="number" id="kDi" value="" step="any" placeholder="—"><span class="u">mm</span></label>
+      <label>Velocidad de referencia<input type="number" id="kNref" value="" step="any" placeholder="media"><span class="u">rpm</span></label>
+      <label>Ajuste<select id="kDeg"><option value="2" selected>Parábola (grado 2)</option><option value="3">Cúbica (grado 3)</option><option value="0">Sin ajuste</option></select></label>
+      <label>Punto garantizado Q<input type="number" id="kGQ" value="" step="any" placeholder="—"><span class="u">m³/h</span></label>
+      <label>Punto garantizado H<input type="number" id="kGH" value="" step="any" placeholder="—"><span class="u">m</span></label>
+    </div>
+    <div class="bep" id="cvInfo">Captura al menos 3 puntos estables con Q y Δp para trazar las curvas.</div>
+    <div class="curves">
+      <canvas id="cvH"></canvas>
+      <canvas id="cvE"></canvas>
+      <canvas id="cvP"></canvas>
+    </div>
+    <div class="note">Los puntos se llevan a la velocidad de referencia con las leyes de semejanza (ISO 9906): Q·(n<sub>ref</sub>/n), H·(n<sub>ref</sub>/n)², P·(n<sub>ref</sub>/n)³; η no cambia. η de la curva = P<sub>hid</sub> ajustada / P<sub>eje</sub> ajustada.</div>
   </div>
 </div>
 </main>
@@ -265,7 +298,7 @@ table.mt td,table.mt th{text-align:left;vertical-align:top}
   <a href="#m-cal">4. Calibración del par</a>
   <a href="#m-vel">5. Medida de la velocidad</a>
   <a href="#m-act">6. Tacómetro ACT-3X</a>
-  <a href="#m-pot">7. Potencia y rendimiento</a>
+  <a href="#m-pot">7. Potencia, rendimiento y curvas</a>
   <a href="#m-inc">8. Incertidumbre</a>
   <a href="#m-con">9. Conexionado</a>
   <a href="#m-op">10. Procedimiento de ensayo</a>
@@ -338,12 +371,24 @@ table.mt td,table.mt th{text-align:left;vertical-align:top}
 <li><b>Puerto serie:</b> 8N1 a la velocidad del menú bAUd. Comandos: <code>@D0</code> valor de pantalla una vez, <code>@D1</code>/<code>@D2</code> arrancar/parar el envío continuo del valor de pantalla (2 veces/s), <code>@D3</code> última medida calculada (se actualiza con cada puerta). La app usa por defecto <code>@D3</code> cada 100 ms.</li>
 </ul>
 
-<h3 id="m-pot">7. Potencia y rendimiento</h3>
+<h3 id="m-pot">7. Potencia, rendimiento y curvas</h3>
 <p>La app agrupa las muestras del torsiómetro en intervalos de 50 ms y calcula en cada uno P = T·n·π/30 con la última velocidad recibida. Las lecturas grandes son la media de esos intervalos en la ventana elegida, y σ su desviación típica (indica la estabilidad del punto, no la exactitud).</p>
 <p><b>Potencia hidráulica</b> (Q en m³/h, Δp en bar):</p>
 <p class="eq">P<sub>hid</sub> [kW] = Q · Δp / 36 &nbsp;&nbsp;&nbsp; (equivale a ρ·g·Q·H)</p>
 <p><b>Rendimiento de la bomba:</b> η = P<sub>hid</sub> / P<sub>eje</sub>. Como el par se mide en el eje entre motor y bomba, es el rendimiento de la bomba sola (incluye cojinetes y cierre), no el del grupo motor-bomba.</p>
-<p class="tip">Para comparar con la curva del fabricante a otra velocidad, usa las leyes de semejanza: Q ∝ n, H ∝ n², P ∝ n³.</p>
+<p><b>Altura total</b> a partir de las presiones en las bridas (o tomas) de aspiración e impulsión:</p>
+<p class="eq">H = Δp/(ρ·g) + Δz + (v<sub>imp</sub>² − v<sub>asp</sub>²)/(2g), &nbsp;&nbsp; v = Q / (π·D²/4)</p>
+<p>Δz es la diferencia de cota entre los manómetros (impulsión − aspiración). Si las bridas tienen el mismo diámetro, el término de velocidad es nulo; si la impulsión es más estrecha, puede sumar varios decímetros a caudal alto. Con Δz y diámetros en blanco, H = Δp/(ρg) y P<sub>hid</sub> = Q·Δp/36.</p>
+<h4>Curvas características</h4>
+<p>En «Curvas de la bomba» la app dibuja con los puntos marcados como «Usar»:</p>
+<ul>
+<li><b>H–Q</b> (curva de la bomba), <b>η–Q</b> y <b>P–Q</b>, con puntos llenos si son estables y huecos si no.</li>
+<li>Los puntos se llevan a la <b>velocidad de referencia</b> con las leyes de semejanza (ISO 9906): Q·(n<sub>ref</sub>/n), H·(n<sub>ref</sub>/n)², P·(n<sub>ref</sub>/n)³; η no cambia. Si no la escribes, usa la media de las rpm medidas. ISO 9906 admite esta conversión si la velocidad de ensayo está entre el 50 y el 120 % de la nominal.</li>
+<li>H(Q) y P(Q) se ajustan por mínimos cuadrados (parábola o cúbica). La curva de η se obtiene de esos dos ajustes, η = ρgQH/P, y su máximo es el <b>punto de máximo rendimiento (BEP)</b>, marcado con una línea discontinua. Si el máximo cae en el extremo del rango medido, la app avisa: hay que medir más caudal.</li>
+<li>Con Q y H garantizados se marca el <b>punto garantizado</b> (✕) y se da la desviación de la altura medida a ese caudal.</li>
+<li>«Imagen PNG» guarda los tres diagramas en una imagen; «CSV curvas» exporta los puntos convertidos, los coeficientes del ajuste, el BEP y la curva ajustada.</li>
+</ul>
+<p class="tip">Para una curva completa toma 5–8 puntos repartidos desde válvula cerrada (Q = 0, sin estar mucho tiempo) hasta el caudal máximo, con más densidad cerca del punto de diseño. Desmarca «Usar» en los puntos que no quieras en el ajuste.</p>
 
 <h3 id="m-inc">8. Incertidumbre</h3>
 <p>La velocidad aporta muy poco (±0,001 %). Casi toda la incertidumbre de la potencia viene del par:</p>
@@ -379,7 +424,7 @@ table.mt td,table.mt th{text-align:left;vertical-align:top}
 <li><b>Tara</b> en la app con el eje parado.</li>
 <li><b>Arrancar</b> la bomba, poner el primer punto de funcionamiento y esperar a que se estabilice (σ pequeña y sin tendencia en los gráficos).</li>
 <li><b>Capturar punto</b> (10–30 s de promedio); anotar Q y Δp de ese mismo intervalo.</li>
-<li>Repetir para todos los puntos (de válvula cerrada a caudal máximo y vuelta, para ver la histéresis).</li>
+<li>Repetir para todos los puntos (de válvula cerrada a caudal máximo y vuelta, para ver la histéresis). Revisa las curvas a medida que las vas obteniendo: un punto fuera de la tendencia suele indicar que no estaba estabilizado o un error al anotar Q o Δp.</li>
 <li>Al terminar, parar la bomba y <b>comprobar el cero</b>: si se ha movido más del 0,5 % del fondo de escala, repite la tara y los puntos dudosos.</li>
 <li><b>Exportar</b> los puntos y el registro a CSV y guardar la configuración con el ensayo.</li>
 </ol>
@@ -391,7 +436,8 @@ table.mt td,table.mt th{text-align:left;vertical-align:top}
 <li><b>Panel de configuración:</b> el botón de la esquina superior izquierda (o <code>Ctrl+B</code>) lo contrae para dar todo el ancho a lecturas y gráficos. El botón del sol/luna cambia entre tema oscuro y claro. La app recuerda las dos elecciones.</li>
 <li><b>Modo simulación:</b> genera datos de prueba para aprender a usarla sin equipos.</li>
 <li><b>Registro continuo:</b> guarda a 20 Hz; útil para arranques y transitorios.</li>
-<li><b>Puntos de ensayo:</b> promedio durante el tiempo elegido, con media y σ de rpm y par.</li>
+<li><b>Puntos de ensayo:</b> promedio durante el tiempo elegido, con media y σ de rpm y par; marca de estabilidad y casilla «Usar» para las curvas. Se conservan al cerrar la app hasta que pulses «Borrar».</li>
+<li><b>Curvas de la bomba:</b> H–Q, η–Q y P–Q a la velocidad de referencia, con ajuste, BEP y punto garantizado; exportables a PNG y CSV.</li>
 <li>Los CSV usan separador «;» y coma decimal para abrir directamente en Excel en español.</li>
 </ul>
 
@@ -420,10 +466,11 @@ const hasSerial = "serial" in navigator;
 if(!hasSerial) $("noSerial").style.display="block";
 
 /* ---------------- Ajustes persistentes ---------------- */
-const persistIds=["tBaud","tMode","tPoll","tFac","cDo","cDi","cE","cNu","cGF","cGx","cS","cK","cPol","cUnit","aWin","gWin","csvDec","pDur"];
+const persistIds=["kRho","kDz","kDa","kDi","kNref","kDeg","kGQ","kGH","tBaud","tMode","tPoll","tFac","cDo","cDi","cE","cNu","cGF","cGx","cS","cK","cPol","cUnit","aWin","gWin","csvDec","pDur"];
 const CFG_KEYS={tBaud:"tacometro_baudios",tMode:"tacometro_lectura",tPoll:"tacometro_sondeo_ms",tFac:"tacometro_factor_rpm",
   cDo:"eje_Do_mm",cDi:"eje_Di_mm",cE:"E_Nmm2",cNu:"poisson",cGF:"factor_galga",cGx:"ganancia_transmisor",cS:"ganancia_sistema",
-  cK:"sensibilidad_kNm_V",cPol:"polaridad",cUnit:"unidad_par",aWin:"ventana_lectura_s",gWin:"ventana_graficos_s",csvDec:"csv_decimal",pDur:"promedio_punto_s"};
+  cK:"sensibilidad_kNm_V",cPol:"polaridad",cUnit:"unidad_par",aWin:"ventana_lectura_s",gWin:"ventana_graficos_s",csvDec:"csv_decimal",pDur:"promedio_punto_s",
+  kRho:"densidad_kgm3",kDz:"dz_imp_asp_m",kDa:"D_aspiracion_mm",kDi:"D_impulsion_mm",kNref:"n_referencia_rpm",kDeg:"grado_ajuste",kGQ:"garantia_Q_m3h",kGH:"garantia_H_m"};
 function getConfig(){
   const c={tipo:"config_banco_bomba",version:1,guardada:new Date().toISOString(),
     nombre:$("cfgName").value,notas:$("cfgNotes").value,modo_calibracion:calMode==="G"?"geometria":"directo",tara_V:tareV};
@@ -708,6 +755,23 @@ $("bRecCsv").onclick=()=>{
 
 /* ---------------- Puntos de ensayo ---------------- */
 let pts=[], capturing=false;
+const G=9.80665;
+function num(v){ const x=parseFloat(String(v??"").replace(",",".")); return isFinite(x)?x:NaN; }
+function savePts(){ try{ localStorage.setItem("bancoBombaPts",JSON.stringify(pts)); }catch(e){} }
+function loadPts(){ try{ const a=JSON.parse(localStorage.getItem("bancoBombaPts")||"[]");
+  pts=a.map(p=>({...p,time:new Date(p.time),use:p.use!==false})); }catch(e){ pts=[]; } }
+function isStable(p){ return Math.abs(p.sn/p.n)<0.005 && Math.abs(p.sT/p.T)<0.02; }
+/* Altura total: H = Δp/(ρg) + Δz + (v2² − v1²)/2g */
+function hydro(p){
+  const rho=num($("kRho").value)||998, dz=num($("kDz").value)||0;
+  const Q=num(p.Q), dp=num(p.dp);
+  if(!isFinite(Q)||!isFinite(dp)) return {Q,dp,H:NaN,Ph:NaN,eta:NaN};
+  const q=Q/3600, va=num($("kDa").value)>0? q/(Math.PI*(num($("kDa").value)/1000)**2/4):0,
+        vi=num($("kDi").value)>0? q/(Math.PI*(num($("kDi").value)/1000)**2/4):0;
+  const H=dp*1e5/(rho*G)+dz+(vi*vi-va*va)/(2*G);
+  const Ph=rho*G*q*H/1000;
+  return {Q,dp,H,Ph,eta:Ph/p.P*100};
+}
 $("bPt").onclick=()=>{
   if(capturing) return; capturing=true; $("bPt").disabled=true;
   const dur=Math.max(1,+$("pDur").value), tA=now();
@@ -716,7 +780,7 @@ $("bPt").onclick=()=>{
     if(el>=dur){ clearInterval(iv);
       const w=bins.filter(b=>b.t>=tA&&b.t<=tA+dur);
       const T=stats(w,"T"), N=stats(w,"n"), P=stats(w,"P");
-      pts.push({time:new Date(),n:N.m,sn:N.s,T:T.m,sT:T.s,P:P.m,Q:"",dp:"",dur});
+      pts.push({time:new Date(),n:N.m,sn:N.s,T:T.m,sT:T.s,P:P.m,Q:"",dp:"",dur,use:true});
       renderPts(); capturing=false; $("bPt").disabled=false; setTimeout(()=>$("pBar").style.width="0",600);
     }
   },100);
@@ -724,29 +788,140 @@ $("bPt").onclick=()=>{
 function renderPts(){
   const u=unit(), dT=u.div===1?1:3;
   $("tbPts").innerHTML=pts.map((p,i)=>{
-    const Q=parseFloat(String(p.Q).replace(",",".")), dp=parseFloat(String(p.dp).replace(",","."));
-    const Ph=Q*dp/36, eta=Ph/p.P*100;
-    return `<tr><td>${i+1}</td><td>${p.time.toLocaleTimeString()}</td><td>${fmt(p.n,1)}</td><td>${fmt(p.sn,2)}</td>
+    const h=hydro(p), ok=isStable(p);
+    return `<tr><td class="c"><input type="checkbox" data-use="${i}" ${p.use?"checked":""} style="width:auto"></td><td>${i+1}</td><td>${p.time.toLocaleTimeString()}</td>
+      <td class="c ${ok?"st-ok":"st-w"}" title="σ rpm ${fmt(p.sn/p.n*100,2)} % · σ par ${fmt(Math.abs(p.sT/p.T)*100,2)} %">${ok?"✓":"⚠"}</td>
+      <td>${fmt(p.n,1)}</td><td>${fmt(p.sn,2)}</td>
       <td>${fmt(p.T/u.div,dT)}</td><td>${fmt(p.sT/u.div,dT)}</td><td>${fmt(p.P,2)}</td>
       <td><input data-i="${i}" data-k="Q" value="${p.Q}"></td><td><input data-i="${i}" data-k="dp" value="${p.dp}"></td>
-      <td>${fmt(Ph,2)}</td><td>${fmt(eta,1)}</td><td><button data-del="${i}" title="Borrar">✕</button></td></tr>`;
+      <td>${fmt(h.H,2)}</td><td>${fmt(h.Ph,2)}</td><td>${fmt(h.eta,1)}</td><td><button data-del="${i}" title="Borrar">✕</button></td></tr>`;
   }).join("");
-  $("tbPts").querySelectorAll("input").forEach(el=>el.onchange=()=>{ pts[+el.dataset.i][el.dataset.k]=el.value; renderPts(); });
+  $("tbPts").querySelectorAll("input[data-k]").forEach(el=>el.onchange=()=>{ pts[+el.dataset.i][el.dataset.k]=el.value; renderPts(); });
+  $("tbPts").querySelectorAll("input[data-use]").forEach(el=>el.onchange=()=>{ pts[+el.dataset.use].use=el.checked; renderPts(); });
   $("tbPts").querySelectorAll("button[data-del]").forEach(el=>el.onclick=()=>{ pts.splice(+el.dataset.del,1); renderPts(); });
+  savePts(); drawCurves();
 }
 $("cUnit").addEventListener("change",renderPts);
+["kRho","kDz","kDa","kDi","kNref","kDeg","kGQ","kGH"].forEach(id=>$(id).addEventListener("input",renderPts));
 $("bPtClr").onclick=()=>{ if(!pts.length||confirm("¿Borrar todos los puntos?")){ pts=[]; renderPts(); } };
 $("bPtCsv").onclick=()=>{
-  let s="punto;hora;promedio_s;rpm;sigma_rpm;Par_Nm;sigma_Par_Nm;P_eje_kW;Q_m3h;dp_bar;P_hid_kW;eta_pct\n";
-  pts.forEach((p,i)=>{ const Q=parseFloat(String(p.Q).replace(",",".")), dp=parseFloat(String(p.dp).replace(",",".")), Ph=Q*dp/36;
-    s+=[i+1,p.time.toLocaleTimeString(),p.dur,csvNum(p.n,2),csvNum(p.sn,3),csvNum(p.T,2),csvNum(p.sT,2),csvNum(p.P,3),
-        csvNum(Q,3),csvNum(dp,3),csvNum(Ph,3),csvNum(Ph/p.P*100,2)].join(";")+"\n"; });
+  let s="punto;usar;estable;hora;promedio_s;rpm;sigma_rpm;Par_Nm;sigma_Par_Nm;P_eje_kW;Q_m3h;dp_bar;H_m;P_hid_kW;eta_pct\n";
+  pts.forEach((p,i)=>{ const h=hydro(p);
+    s+=[i+1,p.use?"si":"no",isStable(p)?"si":"no",p.time.toLocaleTimeString(),p.dur,csvNum(p.n,2),csvNum(p.sn,3),csvNum(p.T,2),csvNum(p.sT,2),csvNum(p.P,3),
+        csvNum(h.Q,3),csvNum(h.dp,3),csvNum(h.H,3),csvNum(h.Ph,3),csvNum(h.eta,2)].join(";")+"\n"; });
   download("puntos_bomba_"+stamp(new Date())+".csv",s);
 };
 
+/* ---------------- Curvas características ---------------- */
+function polyfit(x,y,deg){ // mínimos cuadrados, ecuaciones normales
+  const n=deg+1, A=Array.from({length:n},()=>Array(n+1).fill(0));
+  for(let k=0;k<x.length;k++){ const pw=[1]; for(let i=1;i<2*n;i++) pw.push(pw[i-1]*x[k]);
+    for(let i=0;i<n;i++){ for(let j=0;j<n;j++) A[i][j]+=pw[i+j]; A[i][n]+=pw[i]*y[k]; } }
+  for(let c=0;c<n;c++){ let m=c; for(let r=c+1;r<n;r++) if(Math.abs(A[r][c])>Math.abs(A[m][c])) m=r;
+    [A[c],A[m]]=[A[m],A[c]]; if(Math.abs(A[c][c])<1e-300) return null;
+    for(let r=0;r<n;r++) if(r!==c){ const f=A[r][c]/A[c][c]; for(let j=c;j<=n;j++) A[r][j]-=f*A[c][j]; } }
+  return A.map((r,i)=>r[n]/r[i]);
+}
+const pv=(c,x)=>c.reduce((a,ci,i)=>a+ci*x**i,0);
+function curveData(){
+  const rho=num($("kRho").value)||998;
+  const used=pts.filter(p=>p.use).map(p=>({p,h:hydro(p)})).filter(o=>isFinite(o.h.Q)&&isFinite(o.h.H)&&isFinite(o.p.P)&&o.p.n>0);
+  if(!used.length) return null;
+  let nref=num($("kNref").value); if(!(nref>0)) nref=used.reduce((a,o)=>a+o.p.n,0)/used.length;
+  const P=used.map(o=>{ const k=nref/o.p.n; return {Q:o.h.Q*k,H:o.h.H*k*k,P:o.p.P*k**3,eta:o.h.eta,stable:isStable(o.p),n:o.p.n}; })
+              .sort((a,b)=>a.Q-b.Q);
+  const deg=+$("kDeg").value; let fit=null;
+  if(deg>0 && P.length>=deg+1){
+    const x=P.map(o=>o.Q), cH=polyfit(x,P.map(o=>o.H),deg), cP=polyfit(x,P.map(o=>o.P),deg);
+    if(cH&&cP){
+      const q0=Math.min(...x), q1=Math.max(...x), N=120, c=[];
+      for(let i=0;i<=N;i++){ const q=q0+(q1-q0)*i/N, H=pv(cH,q), Pe=pv(cP,q), Ph=rho*G*q/3600*H/1000; c.push({Q:q,H,P:Pe,eta:Ph/Pe*100}); }
+      let bep=null; c.forEach(o=>{ if(isFinite(o.eta)&&o.eta>0&&(!bep||o.eta>bep.eta)) bep=o; });
+      if(bep && (bep===c[0]||bep===c[N])) bep={...bep,edge:true};
+      fit={cH,cP,c,bep};
+    }
+  }
+  return {P,fit,nref,rho};
+}
+function axisRange(vals,zero){ const v=vals.filter(isFinite); if(!v.length) return [0,1];
+  let lo=zero?0:Math.min(...v), hi=Math.max(...v); if(hi-lo<1e-9){ hi+=1; lo-=zero?0:1; }
+  const pad=(hi-lo)*0.08; return [zero?lo:lo-pad, hi+pad]; }
+function plotXY(c,opt){
+  const {g,W,H}=setupCanvas(c); g.clearRect(0,0,W,H);
+  const L=58,R=14,T=24,B=32, pw=W-L-R, ph=H-T-B;
+  const [x0,x1]=opt.xr, [y0,y1]=opt.yr;
+  const X=x=>L+pw*(x-x0)/(x1-x0), Y=y=>T+ph*(1-(y-y0)/(y1-y0));
+  const mut=cssVar("--mut"), line=cssVar("--line"), tx=cssVar("--tx");
+  g.font="11px system-ui"; g.lineWidth=1; g.strokeStyle=line; g.fillStyle=mut;
+  const sy=niceStep(y1-y0), sx=niceStep(x1-x0), dec=s=>Math.max(0,-Math.floor(Math.log10(s)));
+  for(let v=Math.ceil(y0/sy)*sy; v<=y1+1e-9; v+=sy){ const y=Y(v); g.beginPath(); g.moveTo(L,y); g.lineTo(W-R,y); g.stroke(); g.textAlign="right"; g.fillText(v.toFixed(dec(sy)),L-6,y+4); }
+  for(let v=Math.ceil(x0/sx)*sx; v<=x1+1e-9; v+=sx){ const x=X(v); g.beginPath(); g.moveTo(x,T); g.lineTo(x,T+ph); g.stroke(); g.textAlign="center"; g.fillText(v.toFixed(dec(sx)),x,T+ph+14); }
+  g.textAlign="center"; g.fillText("Q (m³/h)",L+pw/2,H-4);
+  g.textAlign="left"; g.font="600 12px system-ui"; g.fillStyle=opt.color; g.fillText(opt.title,L,15);
+  g.save(); g.beginPath(); g.rect(L,T,pw,ph); g.clip();
+  if(opt.bep){ g.setLineDash([5,4]); g.strokeStyle=mut; g.beginPath(); g.moveTo(X(opt.bep),T); g.lineTo(X(opt.bep),T+ph); g.stroke(); g.setLineDash([]); }
+  if(opt.curve){ g.strokeStyle=opt.color; g.lineWidth=2; g.beginPath(); opt.curve.forEach((o,i)=>{ const x=X(o[0]),y=Y(o[1]); i?g.lineTo(x,y):g.moveTo(x,y); }); g.stroke(); }
+  opt.pts.forEach(o=>{ const x=X(o[0]),y=Y(o[1]); g.beginPath(); g.arc(x,y,4.5,0,2*Math.PI);
+    if(o[2]){ g.fillStyle=opt.color; g.fill(); } else { g.lineWidth=1.6; g.strokeStyle=opt.color; g.fillStyle=cssVar("--panel"); g.fill(); g.stroke(); } });
+  if(opt.guar){ const x=X(opt.guar[0]), y=Y(opt.guar[1]); g.strokeStyle=cssVar("--err"); g.lineWidth=2;
+    g.beginPath(); g.moveTo(x-7,y-7); g.lineTo(x+7,y+7); g.moveTo(x+7,y-7); g.lineTo(x-7,y+7); g.stroke(); }
+  g.restore();
+  if(opt.bepLabel){ g.fillStyle=mut; g.font="11px system-ui"; g.textAlign="left"; g.fillText(opt.bepLabel,Math.min(X(opt.bep)+5,W-R-40),T+ph-6); }
+  if(opt.legend){ g.textAlign="right"; g.fillStyle=mut; g.font="11px system-ui"; g.fillText(opt.legend,W-R,15); }
+}
+function drawCurves(){
+  const d=curveData(), info=$("cvInfo");
+  const cv=[$("cvH"),$("cvE"),$("cvP")];
+  if(!d){ cv.forEach(c=>{ const {g,W,H}=setupCanvas(c); g.clearRect(0,0,W,H); g.fillStyle=cssVar("--mut"); g.font="12px system-ui"; g.textAlign="center"; g.fillText("Sin puntos con Q y Δp",W/2,H/2); });
+    info.textContent="Captura puntos estables y escribe su Q y Δp para trazar las curvas."; return; }
+  const {P,fit,nref}=d, gq=num($("kGQ").value), gh=num($("kGH").value);
+  const allQ=P.map(o=>o.Q).concat(isFinite(gq)?[gq]:[]);
+  const xr=axisRange(allQ,true); xr[0]=-0.02*xr[1];
+  const cur=k=>fit?fit.c.map(o=>[o.Q,o[k]]):null;
+  const bepQ=fit&&fit.bep&&!fit.bep.edge?fit.bep.Q:null;
+  const lg=`n = ${fmt(nref,0)} rpm · ● estable ○ inestable`;
+  plotXY(cv[0],{title:"Altura H (m)",color:cssVar("--tq"),xr,yr:axisRange(P.map(o=>o.H).concat(fit?fit.c.map(o=>o.H):[],isFinite(gh)?[gh]:[]),true),
+    pts:P.map(o=>[o.Q,o.H,o.stable]),curve:cur("H"),bep:bepQ,guar:isFinite(gq)&&isFinite(gh)?[gq,gh]:null,legend:lg+(isFinite(gq)&&isFinite(gh)?" · ✕ garantizado":"")});
+  plotXY(cv[1],{title:"Rendimiento η (%)",color:cssVar("--pw"),xr,yr:axisRange(P.map(o=>o.eta).concat(fit?fit.c.map(o=>o.eta).filter(v=>v>0):[]),true),
+    pts:P.map(o=>[o.Q,o.eta,o.stable]),curve:fit?fit.c.filter(o=>o.eta>0).map(o=>[o.Q,o.eta]):null,bep:bepQ,bepLabel:bepQ!=null?"BEP":null,legend:lg});
+  plotXY(cv[2],{title:"Potencia en el eje P (kW)",color:cssVar("--sp"),xr,yr:axisRange(P.map(o=>o.P).concat(fit?fit.c.map(o=>o.P):[]),true),
+    pts:P.map(o=>[o.Q,o.P,o.stable]),curve:cur("P"),bep:bepQ,legend:lg});
+  let t=`<span>Puntos usados: <b>${P.length}</b> (${P.filter(o=>o.stable).length} estables)</span><span>Velocidad de referencia: <b>${fmt(nref,0)} rpm</b></span>`;
+  if(fit&&fit.bep){
+    t+= fit.bep.edge? `<span>Máximo η en el extremo del rango medido (${fmt(fit.bep.eta,1)} % a ${fmt(fit.bep.Q,1)} m³/h): mide más caudal para encontrar el BEP.</span>`
+      : `<span>BEP: <b>Q ${fmt(fit.bep.Q,1)} m³/h · H ${fmt(fit.bep.H,2)} m · P ${fmt(fit.bep.P,2)} kW · η ${fmt(fit.bep.eta,1)} %</b></span>`;
+  } else if(+$("kDeg").value>0) t+=`<span>Faltan puntos para el ajuste de grado ${$("kDeg").value} (mínimo ${+$("kDeg").value+1}).</span>`;
+  if(fit&&isFinite(gq)&&isFinite(gh)){
+    const Hq=pv(fit.cH,gq), inR=gq>=fit.c[0].Q&&gq<=fit.c[fit.c.length-1].Q;
+    t+=`<span>A Q garantizado: H medida ${fmt(Hq,2)} m (${Hq>=gh?"+":""}${fmt((Hq-gh)/gh*100,1)} % sobre ${fmt(gh,2)} m)${inR?"":" · fuera del rango medido"}</span>`;
+  }
+  info.innerHTML=t;
+}
+window.addEventListener("resize",drawCurves);
+$("bCvPng").onclick=()=>{
+  drawCurves();
+  const cs=[$("cvH"),$("cvE"),$("cvP")], w=cs[0].width, h=cs.reduce((a,c)=>a+c.height,0), pad=Math.round(50*(devicePixelRatio||1));
+  const o=document.createElement("canvas"); o.width=w; o.height=h+pad; const g=o.getContext("2d");
+  g.fillStyle=cssVar("--panel"); g.fillRect(0,0,w,o.height);
+  g.fillStyle=cssVar("--tx"); g.font=`600 ${Math.round(16*(devicePixelRatio||1))}px system-ui`;
+  g.fillText("Curvas de la bomba"+($("cfgName").value?" · "+$("cfgName").value:"")+" · "+new Date().toLocaleString(),20,pad*0.62);
+  let y=pad; cs.forEach(c=>{ g.drawImage(c,0,y); y+=c.height; });
+  o.toBlob(b=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="curvas_bomba_"+stamp(new Date())+".png"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); });
+};
+$("bCvCsv").onclick=()=>{
+  const d=curveData(); if(!d) return;
+  let s=`# velocidad_referencia_rpm;${csvNum(d.nref,1)}\n# puntos convertidos\nQ_m3h;H_m;P_kW;eta_pct;rpm_medida;estable\n`;
+  d.P.forEach(o=>s+=[csvNum(o.Q,3),csvNum(o.H,3),csvNum(o.P,3),csvNum(o.eta,2),csvNum(o.n,1),o.stable?"si":"no"].join(";")+"\n");
+  if(d.fit){
+    s+=`# coeficientes H(Q) = a0 + a1·Q + a2·Q² ...;${d.fit.cH.map(v=>csvNum(v,8)).join(";")}\n# coeficientes P(Q);${d.fit.cP.map(v=>csvNum(v,8)).join(";")}\n`;
+    if(d.fit.bep) s+=`# BEP;Q ${csvNum(d.fit.bep.Q,2)};H ${csvNum(d.fit.bep.H,3)};P ${csvNum(d.fit.bep.P,3)};eta ${csvNum(d.fit.bep.eta,2)}${d.fit.bep.edge?" (en el extremo)":""}\n`;
+    s+="# curva ajustada\nQ_m3h;H_m;P_kW;eta_pct\n"; d.fit.c.forEach(o=>s+=[csvNum(o.Q,3),csvNum(o.H,3),csvNum(o.P,3),csvNum(o.eta,2)].join(";")+"\n");
+  }
+  download("curvas_bomba_"+stamp(new Date())+".csv",s);
+};
 
 /* ---------------- App instalable y actualizaciones ---------------- */
-const APP_VERSION='1.2';   // al publicar una versión nueva, cámbiala junto con V en sw.js
+const APP_VERSION='1.3';   // al publicar una versión nueva, cámbiala junto con V en sw.js
 $("appv").textContent=APP_VERSION;
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; $("bInstall").style.display=""; });
@@ -788,15 +963,15 @@ function setTheme(t){
   $("icSun").style.display=t==="light"?"none":""; $("icMoon").style.display=t==="light"?"":"none";
   $("bTheme").title=t==="light"?"Cambiar a tema oscuro":"Cambiar a tema claro";
   document.querySelector('meta[name=theme-color]').setAttribute("content",t==="light"?"#ffffff":"#1f4a6e");
-  uiSet("theme",t); drawAll();
+  uiSet("theme",t); drawAll(); if(typeof drawCurves==="function") drawCurves();
 }
 $("bSide").onclick=()=>setSide(document.body.classList.contains("sideOff"));
 $("bTheme").onclick=()=>setTheme(document.documentElement.dataset.theme==="light"?"dark":"light");
 document.addEventListener("keydown",e=>{ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==="b"){ e.preventDefault(); $("bSide").click(); } });
-document.querySelector("main").addEventListener("transitionend",e=>{ if(e.propertyName==="grid-template-columns") drawAll(); });
+document.querySelector("main").addEventListener("transitionend",e=>{ if(e.propertyName==="grid-template-columns"){ drawAll(); drawCurves(); } });
 { const u=uiGet(); setSide(u.side!==false); setTheme(u.theme==="light"?"light":"dark"); }
 
-loadSettings(); updateCal(); renderPts(); refreshList();
+loadSettings(); updateCal(); loadPts(); renderPts(); refreshList();
 window.addEventListener("resize",drawAll);
 </script>
 </body>

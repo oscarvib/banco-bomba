@@ -18,6 +18,7 @@ Herramienta web para medir **par, velocidad y potencia en el eje** en un banco d
 - Calibración del par por geometría del eje (Apéndice B1 del manual del TT10K) o por factor directo en kN·m/V; valores esperados de los shunts REF1/REF2; tara por software.
 - Lecturas promediadas con σ, gráficos de par, rpm y potencia.
 - Registro continuo a 20 Hz y captura de puntos de ensayo promediados, con Q y Δp para obtener potencia hidráulica y rendimiento.
+- Curvas características de la bomba (H–Q, η–Q, P–Q) a velocidad de referencia por leyes de semejanza, con ajuste, BEP y punto garantizado; exportación a PNG y CSV.
 - Exportación a CSV (separador `;`, coma o punto decimal).
 - Guardar y abrir configuraciones de medida (fichero `.json` o en el navegador).
 - Manual integrado (botón «Manual»): técnicas de medida del par y la velocidad, calibración, incertidumbre, conexionado y procedimiento de ensayo; imprimible.
