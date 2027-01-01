@@ -2,7 +2,7 @@
    Abre siempre la copia guardada y, si hay conexión, descarga la versión nueva en segundo plano;
    la página avisa con «Hay una versión nueva» y se actualiza al pulsar.
    Al publicar una versión nueva, cambia V (y APP_VERSION en index.html). */
-const V='1.3',CACHE='bancobomba-'+V,FILES=['./','index.html','manifest.webmanifest','icon-32.png','icon-192.png','icon-512.png','icon.svg'];
+const V='1.4',CACHE='bancobomba-'+V,FILES=['./','index.html','manifest.webmanifest','icon-32.png','icon-192.png','icon-512.png','icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>c.add(new Request(f,{cache:'reload'})).catch(()=>null)))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('bancobomba-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const say=async m=>{for(const c of await self.clients.matchAll({includeUncontrolled:true}))c.postMessage(m)};

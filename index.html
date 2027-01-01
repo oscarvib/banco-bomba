@@ -299,11 +299,12 @@ td.c{text-align:center}
   <a href="#m-vel">5. Medida de la velocidad</a>
   <a href="#m-act">6. Tacómetro ACT-3X</a>
   <a href="#m-pot">7. Potencia, rendimiento y curvas</a>
-  <a href="#m-inc">8. Incertidumbre</a>
-  <a href="#m-con">9. Conexionado</a>
-  <a href="#m-op">10. Procedimiento de ensayo</a>
-  <a href="#m-app">11. Uso de la app</a>
-  <a href="#m-fallos">12. Problemas frecuentes</a>
+  <a href="#m-fund">8. Fundamentos de las curvas de bomba</a>
+  <a href="#m-inc">9. Incertidumbre</a>
+  <a href="#m-con">10. Conexionado</a>
+  <a href="#m-op">11. Procedimiento de ensayo</a>
+  <a href="#m-app">12. Uso de la app</a>
+  <a href="#m-fallos">13. Problemas frecuentes</a>
 </nav>
 <article class="manTxt">
 
@@ -388,9 +389,74 @@ td.c{text-align:center}
 <li>Con Q y H garantizados se marca el <b>punto garantizado</b> (✕) y se da la desviación de la altura medida a ese caudal.</li>
 <li>«Imagen PNG» guarda los tres diagramas en una imagen; «CSV curvas» exporta los puntos convertidos, los coeficientes del ajuste, el BEP y la curva ajustada.</li>
 </ul>
-<p class="tip">Para una curva completa toma 5–8 puntos repartidos desde válvula cerrada (Q = 0, sin estar mucho tiempo) hasta el caudal máximo, con más densidad cerca del punto de diseño. Desmarca «Usar» en los puntos que no quieras en el ajuste.</p>
+<p class="tip">El significado de cada curva, el BEP, las leyes de semejanza, el punto garantizado, la NPSH y cómo planificar el ensayo se explican en el apartado <a href="#m-fund" style="color:var(--acc)">8</a>.</p>
 
-<h3 id="m-inc">8. Incertidumbre</h3>
+<h3 id="m-fund">8. Fundamentos de las curvas de bomba</h3>
+
+<h4>8.1 La altura total H</h4>
+<p>La bomba aporta energía al fluido. Esa energía por unidad de peso se expresa en metros de columna de líquido: es la <b>altura H</b>. Se obtiene comparando el fluido a la salida con el de la entrada:</p>
+<p class="eq">H = Δp/(ρ·g) + Δz + (v<sub>imp</sub>² − v<sub>asp</sub>²)/(2g)</p>
+<ul>
+<li><b>Δp/(ρ·g):</b> la parte de presión, con diferencia la mayor. Por ejemplo, 5 bar con agua son unos 51 m.</li>
+<li><b>Δz:</b> corrección de cota. Si el manómetro de impulsión está 0,5 m más alto que el de aspiración, marca 0,5 m menos de lo que la bomba da realmente, y hay que sumarlo.</li>
+<li><b>(v<sub>imp</sub>² − v<sub>asp</sub>²)/(2g):</b> la energía cinética. Si la brida de impulsión es más estrecha que la de aspiración (lo normal, por ejemplo DN150 frente a DN200), el agua sale más rápida, y esa energía también la ha dado la bomba aunque el manómetro no la vea. A caudal bajo es despreciable; a caudal alto puede sumar 0,3–1 m.</li>
+</ul>
+<p>Por eso la app pide Δz y los diámetros. Sin ellos la altura sale algo baja a caudales altos, y la bomba parece peor de lo que es.</p>
+
+<h4>8.2 Los tres diagramas</h4>
+<p><b>H–Q: la curva de la bomba.</b> Es la curva principal. A válvula cerrada (Q = 0) da la altura máxima (<i>shut-off</i>); al abrir, el caudal sube y la altura baja. Se parece a una parábola invertida porque, a más caudal, aumentan las pérdidas internas en rodete y voluta y el desajuste entre el ángulo de los álabes y la velocidad del agua. El punto de trabajo real en una instalación es el cruce de esta curva con la <b>curva del circuito</b>:</p>
+<p class="eq">H<sub>circuito</sub> = H<sub>estática</sub> + k·Q²</p>
+<p><b>P–Q: la potencia en el eje.</b> Es lo que mide esta app con el torsiómetro y el tacómetro. En bombas centrífugas normales <b>sube con el caudal</b>: la potencia mínima se da a válvula cerrada, y por eso se arrancan con la válvula de impulsión cerrada o casi. El máximo de esta curva sirve para dimensionar el motor: si la bomba puede llegar a trabajar a caudal alto, el motor tiene que aguantarlo.</p>
+<p><b>η–Q: el rendimiento.</b> Es la relación entre la energía que sale y la que entra:</p>
+<p class="eq">η = P<sub>hid</sub> / P<sub>eje</sub> = ρ·g·Q·H / P<sub>eje</sub></p>
+<p>Vale cero a Q = 0 (hay altura pero no caudal, así que no sale energía útil), sube hasta un máximo y vuelve a bajar. Ese máximo es el <b>BEP</b> (<i>Best Efficiency Point</i>, punto de máximo rendimiento).</p>
+
+<h4>8.3 Por qué importa el BEP</h4>
+<p>El BEP es el caudal para el que se ha diseñado el rodete: el agua entra y sale de los álabes con el ángulo correcto. Fuera de él:</p>
+<ul>
+<li><b>Por debajo del BEP</b> (poco caudal): aparece recirculación en la entrada y la salida del rodete, crece el empuje radial y la bomba se calienta. Da pulsaciones y vibraciones de baja frecuencia, que con acelerómetros se ven como banda ancha y subarmónicos.</li>
+<li><b>Por encima del BEP</b> (mucho caudal): aumenta el riesgo de <b>cavitación</b>, porque la bomba necesita más NPSH, y la potencia sube.</li>
+</ul>
+<p>Como regla práctica, se busca trabajar entre el <b>70 y el 120 % del caudal del BEP</b>. En la app, la línea discontinua vertical marca el BEP en los tres diagramas.</p>
+
+<h4>8.4 Leyes de semejanza: por qué se corrige la velocidad</h4>
+<p>Aunque el motor gire a 1480 rpm nominales, en cada punto la velocidad cambia algo con la carga (en un motor asíncrono, por el deslizamiento). Sin corrección, cada punto pertenece a una curva ligeramente distinta. Las leyes de semejanza llevan todos los puntos a la misma velocidad:</p>
+<ul>
+<li><b>Q ∝ n:</b> el caudal crece en proporción a la velocidad.</li>
+<li><b>H ∝ n²:</b> la altura, con el cuadrado, porque la energía que da el rodete depende de su velocidad periférica al cuadrado.</li>
+<li><b>P ∝ n³:</b> la potencia, con el cubo, porque es Q·H.</li>
+<li><b>η se mantiene</b> (aproximadamente, si el cambio de velocidad es moderado).</li>
+</ul>
+<p class="tip"><b>Ejemplo:</b> un punto medido a 1470 rpm con 120 m³/h y 55 m, llevado a 1480 rpm, queda en 120,8 m³/h y 55,75 m. Ese 1,4 % en altura es del orden de la tolerancia de aceptación. La misma ley permite predecir la bomba a otra velocidad, por ejemplo con variador: a 1200 rpm daría el 66 % de la altura y el 53 % de la potencia.</p>
+<p>ISO 9906 admite esta conversión si la velocidad de ensayo está entre el 50 y el 120 % de la nominal.</p>
+
+<h4>8.5 El ajuste de la curva</h4>
+<p>Cada punto medido tiene algo de dispersión. La app ajusta por mínimos cuadrados una <b>parábola</b>, H = a₀ + a₁·Q + a₂·Q², que es la forma teórica de la curva H–Q, y lo mismo para la potencia.</p>
+<p>La curva de η no se ajusta directamente: se calcula a partir de las curvas ajustadas de H y P. Así es más estable, porque η es un cociente y amplifica el ruido de las dos magnitudes.</p>
+<ul>
+<li><b>Parábola (grado 2):</b> la opción robusta. Necesita al menos 3 puntos.</li>
+<li><b>Cúbica (grado 3):</b> se adapta mejor a curvas con forma rara, como bombas con zona inestable cerca de Q = 0. Necesita al menos 4 puntos y, con pocos, puede dar ondulaciones falsas.</li>
+</ul>
+
+<h4>8.6 El punto garantizado</h4>
+<p>El fabricante garantiza normalmente un punto (Q, H) y, a veces, un rendimiento o una potencia. La app marca ese punto con una ✕ y calcula la altura de la curva medida a ese caudal (por ejemplo, «+3,8 % sobre 50 m»), para ver de un vistazo si la bomba cumple.</p>
+<p>ISO 9906 fija tolerancias según el grado de aceptación. En grado 2B, por ejemplo, ±5 % en altura y ±8 % en caudal; el criterio real es comprobar si la curva pasa por una pequeña cruz de tolerancia alrededor del punto garantizado. La app todavía no dibuja esas cruces.</p>
+
+<h4>8.7 La curva NPSH</h4>
+<p>La <b>NPSH requerida</b> (<i>Net Positive Suction Head</i>) es la presión mínima que necesita la bomba en la aspiración para no cavitar. Se mide bajando poco a poco la presión de aspiración, a caudal constante, hasta que la altura cae un 3 % (NPSH3), y repitiendo a varios caudales. Hace falta medir la <b>presión absoluta de aspiración</b> y la <b>temperatura</b> del agua (para su presión de vapor), y poder bajar esa presión en el banco, con un depósito cerrado o estrangulando la aspiración. Esta app todavía no la calcula.</p>
+<p class="tip">La cavitación incipiente aparece antes en el ruido y la vibración (banda ancha de alta frecuencia, crepitación) que en la caída del 3 % de altura. Un acelerómetro en la carcasa o un hidrófono en la aspiración la detectan antes que la curva H–Q.</p>
+
+<h4>8.8 Cómo hacer un buen ensayo de curva</h4>
+<ol>
+<li>Empieza con la válvula casi cerrada. Si es posible, toma un punto a Q = 0, pero no lo mantengas más de unos segundos: el agua se calienta.</li>
+<li>Abre por pasos hasta el caudal máximo. Con 6–8 puntos basta, más juntos cerca del punto de diseño.</li>
+<li>En cada punto, espera a que los gráficos queden planos y la marca de estabilidad sea ✓ antes de capturar.</li>
+<li>Anota Q y Δp promediados en el mismo intervalo que el par y las rpm, no una lectura instantánea.</li>
+<li>Mira las curvas según las vas obteniendo. Un punto fuera de la tendencia suele ser un punto sin estabilizar o un número mal apuntado: desmárcalo en «Usar» o repítelo.</li>
+<li>Si quieres ver la histéresis, vuelve cerrando la válvula y compara.</li>
+</ol>
+
+<h3 id="m-inc">9. Incertidumbre</h3>
 <p>La velocidad aporta muy poco (±0,001 %). Casi toda la incertidumbre de la potencia viene del par:</p>
 <table class="mt">
 <tr><th>Fuente</th><th>Valor típico</th><th>Comentario</th></tr>
@@ -403,7 +469,7 @@ td.c{text-align:center}
 </table>
 <p>Con calibración por geometría cabe esperar del orden de ±3 % en la potencia; con calibración por pesos muertos, menos de ±1 %. Trabaja en la parte alta del rango: el error de cero pesa más cuanto menor es el par medido.</p>
 
-<h3 id="m-con">9. Conexionado</h3>
+<h3 id="m-con">10. Conexionado</h3>
 <ul>
 <li><b>RX10K → PC:</b> conector Com (DB9) → cable DB9 del kit → adaptador USB-RS232 (mejor con chip FTDI) → PC.</li>
 <li><b>ROS-W → ACT-3X:</b> hilos estañados a +V(A) (alimentación 12 V), SIG (señal) y COM (común). La malla, a COM si no hay otra tierra.</li>
@@ -412,7 +478,7 @@ td.c{text-align:center}
 <p class="warn2"><b>Lazos de masa:</b> en el RX10K la alimentación, la salida analógica y el puerto serie comparten masa. No conectes a la vez la salida analógica a un equipo con tierra y el puerto serie al PC. Usa el alimentador aislado que trae el kit.</p>
 <p class="warn2"><b>Seguridad:</b> el transmisor y la batería giran con el eje. Sujétalos con cinta de sobra, pon resguardo y no te quedes en el plano de giro durante el ensayo.</p>
 
-<h3 id="m-op">10. Procedimiento de ensayo</h3>
+<h3 id="m-op">11. Procedimiento de ensayo</h3>
 <ol>
 <li><b>Preparar:</b> galgas pegadas y protegidas; TX10K-S y batería sujetos; cinta reflectante pegada sobre fondo mate; sensor ROS-W a 10–30 cm.</li>
 <li><b>Encender</b> el RX10K y el ACT-3X; dejar 15 minutos de calentamiento (la salida analógica del ACT-3X alcanza su exactitud a los 10 min).</li>
@@ -429,7 +495,7 @@ td.c{text-align:center}
 <li><b>Exportar</b> los puntos y el registro a CSV y guardar la configuración con el ensayo.</li>
 </ol>
 
-<h3 id="m-app">11. Uso de la app</h3>
+<h3 id="m-app">12. Uso de la app</h3>
 <ul>
 <li>Funciona en <b>Chrome o Edge de escritorio</b> (Web Serial). Al pulsar «Conectar puerto» eliges el COM de cada equipo; Chrome no deja recordarlo, hay que elegirlo cada vez.</li>
 <li><b>Configuración de medida:</b> se guarda en fichero .json o en el navegador, y la última se recupera sola al abrir.</li>
@@ -441,7 +507,7 @@ td.c{text-align:center}
 <li>Los CSV usan separador «;» y coma decimal para abrir directamente en Excel en español.</li>
 </ul>
 
-<h3 id="m-fallos">12. Problemas frecuentes</h3>
+<h3 id="m-fallos">13. Problemas frecuentes</h3>
 <table class="mt">
 <tr><th>Síntoma</th><th>Causa probable</th><th>Solución</th></tr>
 <tr><td>Salida −12 V, punto rojo</td><td>Falla el enlace de radio</td><td>Canal, antena más cerca, batería del TX; bajar el filtro</td></tr>
@@ -921,7 +987,7 @@ $("bCvCsv").onclick=()=>{
 };
 
 /* ---------------- App instalable y actualizaciones ---------------- */
-const APP_VERSION='1.3';   // al publicar una versión nueva, cámbiala junto con V en sw.js
+const APP_VERSION='1.4';   // al publicar una versión nueva, cámbiala junto con V en sw.js
 $("appv").textContent=APP_VERSION;
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; $("bInstall").style.display=""; });
