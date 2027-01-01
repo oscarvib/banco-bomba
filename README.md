@@ -21,6 +21,7 @@ Herramienta web para medir **par, velocidad y potencia en el eje** en un banco d
 - Exportación a CSV (separador `;`, coma o punto decimal).
 - Guardar y abrir configuraciones de medida (fichero `.json` o en el navegador).
 - Manual integrado (botón «Manual»): técnicas de medida del par y la velocidad, calibración, incertidumbre, conexionado y procedimiento de ensayo; imprimible.
+- Panel de configuración plegable (Ctrl+B) y tema claro u oscuro.
 - Modo simulación para probar sin equipos.
 - Instalable como app con icono y funciona sin conexión.
 
